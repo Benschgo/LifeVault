@@ -184,6 +184,11 @@ label.lbl{display:block;font-size:.9rem;font-weight:500;color:var(--muted);margi
 .fcard{padding-left:22px}
 .fcard b,.ycard b{display:block;font-size:1.1875rem;font-weight:600;margin-bottom:2px}
 .ycard .big{font-size:2.25rem;font-weight:600;line-height:1.05;margin-bottom:2px}
+.ycard.has-z{display:flex;align-items:center;gap:12px}
+.ycard .yc-t{flex:1;min-width:0}
+.ycard .yz{flex:none;text-align:right;padding-left:12px;border-left:3px solid var(--tone)}
+.ycard .yz small{display:block;font-size:.78rem;color:var(--muted);line-height:1.2}
+.ycard .yz b{font-size:1.375rem;font-weight:700;color:var(--tone);margin:0;line-height:1.15;white-space:nowrap}
 .crumb{font-size:.88rem;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;margin:2px 2px 10px}
 .fhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .fhead .dotc{width:14px;height:14px;border-radius:2px;background:var(--c)}
@@ -318,7 +323,7 @@ code{background:var(--accent-soft);padding:1px 6px;border-radius:var(--radius-s)
 /* ---------- Kalender ---------- */
 .calnav{display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .calnav b{font-size:1.3125rem;font-weight:600;min-width:0;text-align:center;white-space:nowrap}
-.cal-grid{display:grid;grid-template-columns:28px repeat(7,1fr);gap:3px}
+.cal-grid{display:grid;grid-template-columns:minmax(28px,auto) repeat(7,minmax(0,1fr));gap:3px}
 .cal-head{font-size:.85rem;color:var(--muted);text-align:center;font-weight:500;padding-bottom:4px}
 .cal-wk{border:0;background:transparent;color:var(--muted);font-size:.78rem;font-weight:500;border-radius:var(--radius-s);cursor:pointer;padding:8px 0 0;display:flex;justify-content:center;align-items:flex-start}
 .cal-wk:hover{background:var(--accent-soft);color:var(--accent)}
@@ -326,7 +331,7 @@ code{background:var(--accent-soft);padding:1px 6px;border-radius:var(--radius-s)
 .cal-panel{padding:8px 8px 10px}
 @media (min-width:900px){.cal-panel{padding:12px 12px 14px}}
 .cal-panel .legend{margin-top:12px;padding:10px 4px 0;border-top:1px solid var(--line)}
-.cal-day{position:relative;aspect-ratio:1/1;border:0;border-radius:var(--radius-s);background-color:var(--cell);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:5px 2px 4px;cursor:pointer;color:var(--text)}
+.cal-day{position:relative;aspect-ratio:1/1;min-width:0;border:0;border-radius:var(--radius-s);background-color:var(--cell);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:5px 2px 4px;cursor:pointer;color:var(--text)}
 .cal-day:hover{outline:1px solid var(--line-strong);outline-offset:-1px}
 .cal-day .dn{font-size:1rem;font-weight:500;line-height:1}
 .cal-day.today{outline:2px solid var(--signal);outline-offset:-2px}
@@ -358,7 +363,7 @@ code{background:var(--accent-soft);padding:1px 6px;border-radius:var(--radius-s)
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:20px;height:14px;border-radius:2px;background:linear-gradient(to top,var(--c) 0 4px,color-mix(in srgb,var(--c) 22%,var(--cell)) 4px);display:block}
 .legend i.hol{background:var(--hatch);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--danger) 40%,transparent)}
-@media (max-width:400px){.cal-grid{grid-template-columns:22px repeat(7,1fr);gap:2px}.cal-day .dn{font-size:.9rem}.calnav b{font-size:1.125rem}}
+@media (max-width:400px){.cal-grid{grid-template-columns:minmax(22px,auto) repeat(7,minmax(0,1fr));gap:2px}.cal-day .dn{font-size:.9rem}.calnav b{font-size:1.125rem}}
 
 /* ---------- Kalender-Hintergrundbild (Bennys Bild „Gaming-Garage mit Mustang“, nur Dunkelmodus) ----------
    Das Bild liegt nur hinter dem Kalender (.cal-bild um das Raster), die Legende darunter bleibt auf der normalen Fläche.
@@ -554,7 +559,7 @@ button.stat:hover{border-color:var(--accent);border-top-color:var(--tone,var(--a
                 laufen im Kalender zentral zusammen.
    Alles lokal in IndexedDB, Sync optional über privates GitHub-Repo.
    ===================================================================== */
-const APP_VERSION = '3.6.1';
+const APP_VERSION = '3.6.2';
 const COLL = ['years', 'fields', 'docs', 'atts', 'todos', 'exams', 'turnusTypes', 'turnusWeeks', 'turnusDays', 'events', 'notes', 'grades'];
 const S = { years: [], fields: [], docs: [], atts: [], todos: [], exams: [], turnusTypes: [], turnusWeeks: [], turnusDays: [], events: [], notes: [], grades: [] };
 const COLORS = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#64748b'];
@@ -1943,7 +1948,8 @@ function vInhalte() {
     h += `<div class="grid">`;
     h += years.map(y => {
       const fs = fieldsOfYear(y.id), nd = fs.reduce((n, ff) => n + docsOfField(ff.id).length, 0);
-      return `<a class="card ycard" href="#/y/${y.id}"><b>${esc(y.name)}</b><small>${fs.length} Lernfelder · ${nd} Unterlagen</small></a>`;
+      const za = gradeAvg(fs.map(ff => zeugnisOfField(ff.id)).filter(Boolean));
+      return `<a class="card ycard${za != null ? ' has-z ' + gradeTone(za) : ''}" href="#/y/${y.id}"><span class="yc-t"><b>${esc(y.name)}</b><small>${fs.length} Lernfelder · ${nd} Unterlagen</small></span>${za != null ? `<span class="yz" title="Durchschnitt der Zeugnisnoten"><small>Zeugnis</small><b>Ø ${fmtAvg(za)}</b></span>` : ''}</a>`;
     }).join('');
     h += alltagFs.map(ff => {
       const nd = docsOfField(ff.id).length, nt = live('todos').filter(t => !t.done && t.fieldId === ff.id).length;
