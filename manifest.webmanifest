@@ -22,7 +22,7 @@
       "title": "title",
       "text": "text",
       "url": "url",
-      "files": [{"name": "files", "accept": ["image/*", "application/pdf", "text/*", "application/*", "audio/*", "video/*"]}]
+      "files": [{"name": "files", "accept": ["image/*", "application/pdf", "text/*", "application/*", "model/*", "audio/*", "video/*"]}]
     }
   }
 }

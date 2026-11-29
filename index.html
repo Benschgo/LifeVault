@@ -515,6 +515,64 @@ button.stat:hover{border-color:var(--accent);border-top-color:var(--tone,var(--a
 @keyframes spSeam{from{transform:scaleX(0);opacity:0}}
 @keyframes spAuto{to{opacity:0;visibility:hidden}}   /* Sicherheitsnetz, falls das Skript hängt */
 @media (prefers-reduced-motion:reduce){.sp-ring,.sp-seam{animation:none}#splash{transition:opacity .2s}}
+
+/* ---------- Filament ---------- */
+.fil-sum{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--muted);font-size:.92rem;margin:0 2px 12px}
+.fil-sum b{font-family:var(--font-d);color:var(--text);font-weight:600;font-size:1.05rem}
+.lowtxt,.fil-sum .lowtxt b{color:var(--danger)}
+.fil-acts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.fil-acts .btn{flex:1 1 auto;justify-content:center;white-space:nowrap}
+.fil-tip{margin:0 2px 18px}
+@media (min-width:900px){.fil-acts{max-width:520px}}
+.fil-tip .desk{display:none}
+@media (min-width:900px){.fil-tip .desk{display:inline}.fil-tip .mob{display:none}}
+.fil-mats{margin:-2px 0 10px}
+.spools{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.spool{display:flex;align-items:center;gap:12px;padding:10px 4px 10px 12px;cursor:pointer;color:var(--text);min-width:0}
+.spool:hover{border-color:var(--line-strong)}
+.spool.low{border-color:color-mix(in srgb,var(--danger) 60%,var(--line))}
+.spool.arch{opacity:.72}
+.spool-svg{flex:none;display:block}
+.sp-fil{stroke:color-mix(in srgb,var(--text) 22%,transparent);stroke-width:1}
+.sp-wind{fill:none;stroke:rgba(0,0,0,.22);stroke-width:1}
+.sp-pct{font-family:var(--font-d);font-size:12px;font-weight:700;fill:var(--text)}
+.spool .sp-t{flex:1;min-width:0}
+.spool .sp-t>b{display:block;font-family:var(--font-d);font-size:1.0625rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spool .sp-t>small{display:block;color:var(--muted);font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spool .sp-g{font-family:var(--font-d);font-weight:600;font-size:1rem;margin-top:3px;white-space:nowrap}
+.spool .sp-g small{color:var(--muted);font-weight:500;font-size:.84rem}
+.spool .bar{height:4px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}
+.spool .bar i{display:block;height:100%;background:var(--fc)}
+.spool.low .bar i{background:var(--danger)}
+.spool .sp-btns{display:flex;flex-direction:column;flex:none}
+.fil-arch{margin-top:16px}
+.fil-arch .spools{margin-top:8px}
+.fil-hero{display:flex;align-items:center;gap:16px;padding:14px 16px;margin-bottom:12px}
+.fil-hero .fh-t{min-width:0}
+.fil-hero .fh-g{display:block;font-family:var(--font-d);font-size:2rem;font-weight:700;line-height:1.05}
+.fil-hero.low .fh-g{color:var(--danger)}
+.fil-hero small{color:var(--muted)}
+.fil-hero+.fil-acts{margin-bottom:16px}
+.fil-log{cursor:default}
+.fil-log:hover{background:transparent}
+.fil-log .fl-d{font-family:var(--font-d);font-weight:600;white-space:nowrap}
+.fil-log .fl-d.pos{color:var(--ok)}
+.fil-after{margin:12px 2px 0;font-size:.95rem;color:var(--muted)}
+.fil-after b{color:var(--text);font-family:var(--font-d)}
+.fil-after.warn b{color:var(--danger)}
+.fil-gc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.fil-gc .hint{margin:0}
+.fil-colors{gap:8px}
+.fil-colors button{width:30px;height:30px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 30%,transparent)}
+.fil-cpick{width:30px;height:30px;border-radius:50%;position:relative;display:inline-block;cursor:pointer;border:3px solid transparent;background:conic-gradient(#e11d48,#facc15,#22c55e,#06b6d4,#3b82f6,#a855f7,#e11d48) padding-box}
+.fil-cpick.on{border-color:var(--text)}
+.fil-cpick input{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+.fil-info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:.95rem}
+.fil-info dt{color:var(--muted)}
+.fil-info dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+body.fil-dragging #view{outline:2px dashed var(--accent);outline-offset:-6px}
+@media (max-width:899px){#nav a.deskonly{display:none}}
+@media (min-width:900px){#top .mobonly{display:none}}
 </style>
 </head>
 <body>
@@ -559,9 +617,9 @@ button.stat:hover{border-color:var(--accent);border-top-color:var(--tone,var(--a
                 laufen im Kalender zentral zusammen.
    Alles lokal in IndexedDB, Sync optional über privates GitHub-Repo.
    ===================================================================== */
-const APP_VERSION = '3.6.2';
-const COLL = ['years', 'fields', 'docs', 'atts', 'todos', 'exams', 'turnusTypes', 'turnusWeeks', 'turnusDays', 'events', 'notes', 'grades'];
-const S = { years: [], fields: [], docs: [], atts: [], todos: [], exams: [], turnusTypes: [], turnusWeeks: [], turnusDays: [], events: [], notes: [], grades: [] };
+const APP_VERSION = '3.7.0';
+const COLL = ['years', 'fields', 'docs', 'atts', 'todos', 'exams', 'turnusTypes', 'turnusWeeks', 'turnusDays', 'events', 'notes', 'grades', 'filaments', 'filLog'];
+const S = { years: [], fields: [], docs: [], atts: [], todos: [], exams: [], turnusTypes: [], turnusWeeks: [], turnusDays: [], events: [], notes: [], grades: [], filaments: [], filLog: [] };
 const COLORS = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#64748b'];
 const SPACES = { schule: { label: 'Schule', icon: 'book' }, alltag: { label: 'Alltag', icon: 'home' } };
 const FWORD = { schule: 'Lernfeld', alltag: 'Kategorie' };
@@ -615,6 +673,9 @@ const ICONS = {
   layers: '<path d="M12 2 2 7l10 5 10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  spool: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2"/><path d="M12 3h8.5"/>',
+  scale: '<path d="M3 7h18"/><path d="M12 7v4"/><rect x="4.5" y="11" width="15" height="9" rx="2"/><circle cx="12" cy="15.5" r="2"/>',
+  minus: '<path d="M5 12h14"/>',
   sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
@@ -665,7 +726,7 @@ function toast(msg, type = '', action) {
 let DB;
 function idbOpen() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open('schulvault', 5);
+    const r = indexedDB.open('schulvault', 6);
     r.onupgradeneeded = () => {
       const d = r.result;
       // guard mit contains(): so bekommen auch bereits installierte Geräte die neuen Speicherbereiche, ohne die alten anzufassen
@@ -673,7 +734,9 @@ function idbOpen() {
       if (!d.objectStoreNames.contains('blobs')) d.createObjectStore('blobs');   // key = Anhang-ID bzw. 't:'+ID für Vorschaubilder
       if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta');     // key = 'rev:'+ID → Revision des lokalen Blobs
     };
-    r.onsuccess = () => res(r.result);
+    // Ein noch offenes Fenster mit älterem Stand hält die Datenbank fest: Hinweis zeigen, es geht weiter, sobald es zu ist
+    r.onblocked = () => { const v = document.getElementById('view'); if (v) v.innerHTML = '<div class="card empty"><p>LifeVault wird aktualisiert. Bitte schließe andere offene LifeVault-Fenster oder -Tabs, dann geht es hier weiter.</p></div>'; };
+    r.onsuccess = () => { const d = r.result; d.onversionchange = () => { try { flushAll(); } catch (e) { /* egal */ } d.close(); location.reload(); }; res(d); };
     r.onerror = () => rej(r.error);
   });
 }
@@ -716,6 +779,7 @@ function del(t, o) {
     live('atts').filter(a => a.docId === o.id).forEach(a => del('atts', a));
     live('todos').filter(x => x.docId === o.id).forEach(x => { x.lostDoc = o.id; x.docId = null; touch('todos', x); });
   }
+  if (t === 'filaments') live('filLog').filter(l => l.filamentId === o.id).forEach(l => del('filLog', l));
   // Zuordnungen von Aufgaben/Arbeiten/Terminen merkt sich lostField/lostDoc, damit „Zurückholen“ sie wiederherstellt.
   // Dateien gelöschter Anhänge bleiben auf dem Gerät, bis sie aus dem Papierkorb fallen (purgeTrash)
 }
@@ -1208,7 +1272,9 @@ async function ghTree(c) {
 }
 const ghRaw = (c, sha) => gh(c, 'GET', `/repos/${c.repo}/git/blobs/${sha}`, null, 'application/vnd.github.raw+json');
 
-function snapshot() { const o = { v: 1, app: 'schulvault', saved: now() }; COLL.forEach(k => o[k] = S[k]); return o; }
+/* Listen aus data.json, die diese Version noch nicht kennt (von einem neueren Gerät): beim Hochladen unverändert mitschicken */
+let EXTRA = {};
+function snapshot() { const o = { v: 1, app: 'schulvault', saved: now(), ...EXTRA }; COLL.forEach(k => o[k] = S[k]); return o; }
 
 /* Fremde Daten einmischen. Neuere Einträge gewinnen. */
 function mergeIn(data) {
@@ -1292,6 +1358,7 @@ async function runSync(manual = false) {
       const remote = await ghTree(c);
       let rdata = null;
       if (remote.dataSha) rdata = JSON.parse(await (await ghRaw(c, remote.dataSha)).text());
+      EXTRA = {}; if (rdata) for (const k of Object.keys(rdata)) if (!COLL.includes(k) && Array.isArray(rdata[k])) EXTRA[k] = rdata[k];
       const m = mergeIn(rdata); if (m.changed) anyChange = true;
       const b = await syncBlobs(c, remote); if (b.changed) anyChange = true;
       if (!rdata || m.needPush) {
@@ -1343,13 +1410,13 @@ async function ensureBlob(a) {
    Cloud bzw. aus dem Verlauf des Daten-Repos (der Sync löscht Dateien gelöschter Anhänge dort sofort). */
 const TRASH_DAYS = 30;
 const TRASH_TYPES = [['years', 'Schuljahr', 'folder'], ['fields', '', 'folder'], ['docs', 'Unterlage', 'file'], ['atts', '', 'image'], ['todos', 'Aufgabe', 'check'],
-  ['exams', 'Arbeit', 'warn'], ['events', 'Termin', 'cal'], ['notes', 'Notiz', 'note'], ['grades', 'Note', 'list']];
-const TRASH_PARENT = { atts: ['docs', 'docId'], docs: ['fields', 'fieldId'], grades: ['fields', 'fieldId'], fields: ['years', 'yearId'] };
+  ['exams', 'Arbeit', 'warn'], ['events', 'Termin', 'cal'], ['notes', 'Notiz', 'note'], ['grades', 'Note', 'list'], ['filaments', 'Spule', 'spool']];
+const TRASH_PARENT = { atts: ['docs', 'docId'], docs: ['fields', 'fieldId'], grades: ['fields', 'fieldId'], fields: ['years', 'yearId'], filLog: ['filaments', 'filamentId'] };
 const anyById = (t, id) => id ? S[t].find(x => x.id === id) : null;
 const together = (a, b) => !!(a && b && a.deleted && b.deleted && Math.abs((a.updatedAt || 0) - (b.updatedAt || 0)) < 5000);
 const trashParent = (t, x) => TRASH_PARENT[t] ? anyById(TRASH_PARENT[t][0], x[TRASH_PARENT[t][1]]) : null;
 function trashTitle(t, x) {
-  if (t === 'years' || t === 'fields') return x.name || '–';
+  if (t === 'years' || t === 'fields' || t === 'filaments') return x.name || '–';
   if (t === 'docs') return x.title || 'Ohne Titel';
   if (t === 'atts') { const d = anyById('docs', x.docId); return (x.name || 'Datei') + (d ? ` (${d.title || 'Unterlage'})` : ''); }
   if (t === 'notes') return (x.text || '').split('\n')[0] || '(leer)';
@@ -1359,7 +1426,8 @@ function trashTitle(t, x) {
 function trashTree(t, x, acc = []) {   // mitgelöschte Unterelemente
   const kids = t === 'years' ? S.fields.filter(f => f.yearId === x.id).map(f => ['fields', f])
     : t === 'fields' ? [...S.docs.filter(d => d.fieldId === x.id).map(d => ['docs', d]), ...S.grades.filter(g => g.fieldId === x.id).map(g => ['grades', g])]
-    : t === 'docs' ? S.atts.filter(a => a.docId === x.id).map(a => ['atts', a]) : [];
+    : t === 'docs' ? S.atts.filter(a => a.docId === x.id).map(a => ['atts', a])
+    : t === 'filaments' ? S.filLog.filter(l => l.filamentId === x.id && !l.trashHide).map(l => ['filLog', l]) : [];
   for (const [kt, k] of kids) if (together(k, x)) { acc.push([kt, k]); trashTree(kt, k, acc); }
   return acc;
 }
@@ -1825,11 +1893,11 @@ function render(nav = false) {
   const [a, id] = (location.hash.slice(1) || '/').split('/').filter(Boolean);
   let v;
   try {
-    v = !a ? vDashboard() : a === 'inhalte' ? vInhalte() : a === 'y' ? vYear(id) : a === 'f' ? vField(id) : a === 'd' ? vDoc(id) : a === 'todo' ? vTodos() : a === 'notizen' ? vNotizen() : a === 'cal' ? vCal() : a === 'search' ? vSearch() : a === 'papierkorb' ? vTrash() : a === 'teilen' ? vShare() : a === 'settings' ? vSettings() : vDashboard();
+    v = !a ? vDashboard() : a === 'inhalte' ? vInhalte() : a === 'y' ? vYear(id) : a === 'f' ? vField(id) : a === 'd' ? vDoc(id) : a === 'todo' ? vTodos() : a === 'notizen' ? vNotizen() : a === 'cal' ? vCal() : a === 'filament' ? vFilament() : a === 'fil' ? vFil(id) : a === 'search' ? vSearch() : a === 'papierkorb' ? vTrash() : a === 'teilen' ? vShare() : a === 'settings' ? vSettings() : vDashboard();
   } catch (e) { console.error(e); v = { title: 'Fehler', body: `<div class="card empty"><p>${esc(e.message)}</p></div>` }; }
   if (!v) { location.replace('#/'); return; }
   $('#top').innerHTML = `${v.back ? `<button class="icon-btn" data-a="nav" data-to="${v.back}" aria-label="Zurück">${ic('back')}</button>` : ''}
-    <h1>${esc(v.title)}</h1><div class="tbtns"><span id="saved">Gespeichert</span>${v.actions || ''}<button class="icon-btn sync" data-a="sync" id="syncbtn" aria-label="Synchronisieren"></button></div>`;
+    <h1>${esc(v.title)}</h1><div class="tbtns"><span id="saved">Gespeichert</span>${v.actions || ''}${!v.back && a !== 'search' ? `<button class="icon-btn mobonly" data-a="nav" data-to="/search" aria-label="Suche" title="Suche">${ic('search')}</button>` : ''}<button class="icon-btn sync" data-a="sync" id="syncbtn" aria-label="Synchronisieren"></button></div>`;
   $('#view').innerHTML = v.body;
   renderNav(a); updateSyncUI(); afterRender();
   if (nav) window.scrollTo(0, 0);
@@ -1839,13 +1907,14 @@ const NAV_ITEMS = [
   ['/inhalte', 'folder', 'Inhalte', ['inhalte', 'y', 'f', 'd', 'todo']],
   ['/notizen', 'note', 'Notizen', ['notizen']],
   ['/cal', 'cal', 'Kalender', ['cal']],
-  ['/search', 'search', 'Suche', ['search']],
+  ['/filament', 'spool', 'Filament', ['filament', 'fil']],
+  ['/search', 'search', 'Suche', ['search'], 'deskonly'],
   ['/settings', 'sliders', 'Optionen', ['settings', 'papierkorb']]
 ];
 function renderNav(a) {
-  const over = todosOpen().filter(t => t.due && t.due <= today()).length, soon = examSoonCount() + eventSoonCount();
-  $('#nav').innerHTML = `<div class="brand"><img src="icon-192.png?v=tresor" alt="" width="36" height="36">LifeVault</div>` + NAV_ITEMS.map(([h, i, l, keys]) =>
-    `<a href="#${h}" class="${keys.includes(a || '') ? 'on' : ''}">${ic(i)}<span>${l}</span>${h === '/' && over ? `<em class="badge" style="font-style:normal">${over}</em>` : ''}${h === '/cal' && soon ? `<em class="badge" style="font-style:normal">${soon}</em>` : ''}${h === '/settings' && SYNC.state === 'err' ? '<em class="dot"></em>' : ''}</a>`).join('');
+  const over = todosOpen().filter(t => t.due && t.due <= today()).length, soon = examSoonCount() + eventSoonCount(), lowF = filLowCount();
+  $('#nav').innerHTML = `<div class="brand"><img src="icon-192.png?v=tresor" alt="" width="36" height="36">LifeVault</div>` + NAV_ITEMS.map(([h, i, l, keys, cls]) =>
+    `<a href="#${h}" class="${keys.includes(a || '') ? 'on' : ''} ${cls || ''}">${ic(i)}<span>${l}</span>${h === '/filament' && lowF ? `<em class="badge" style="font-style:normal">${lowF}</em>` : ''}${h === '/' && over ? `<em class="badge" style="font-style:normal">${over}</em>` : ''}${h === '/cal' && soon ? `<em class="badge" style="font-style:normal">${soon}</em>` : ''}${h === '/settings' && SYNC.state === 'err' ? '<em class="dot"></em>' : ''}</a>`).join('');
 }
 function autoGrow(el) { const min = el.dataset.min !== undefined ? +el.dataset.min : 96; el.style.height = 'auto'; el.style.height = Math.max(min, el.scrollHeight + 2) + 'px'; }
 function afterRender() {
@@ -2271,7 +2340,7 @@ async function loadShare() {
 const isImageFile = f => /^image\//.test(f.type || '') || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name || '');
 async function clearShare() {
   if (UI.share && UI.share.urls) UI.share.urls.forEach(u => u && URL.revokeObjectURL(u));
-  UI.share = undefined;
+  UI.share = undefined; UI.shareAsDoc = false;
   try { await caches.delete(SHARE_CACHE); } catch (e) { /* egal */ }
 }
 function vShare() {
@@ -2283,6 +2352,11 @@ function vShare() {
   if (!d.files.length) return { title: 'Teilen', back, body: `<section><div class="sec-h"><h2>Geteilter Text</h2></div><div class="card pad"><p style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere">${esc(txt)}</p></div>
     <div class="actions" style="margin-top:14px"><button class="btn primary" data-a="share-note">${ic('note')} Als Notiz speichern</button><button class="btn ghost" data-a="share-discard">Verwerfen</button></div></section>` };
   const n = d.files.length, hasField = live('fields').length > 0;
+  if (n === 1 && isGcodeName(d.files[0].name) && !UI.shareAsDoc) return { title: 'Teilen', back, body: `<section><div class="sec-h kc" style="--k:var(--accent)"><h2>G-Code geteilt</h2></div>
+    <div class="card pad"><b style="display:block;overflow-wrap:anywhere">${esc(d.files[0].name)}</b><small style="color:var(--muted)">${esc(fmtSize(d.files[0].size))}</small>
+    <p class="hint">LifeVault liest das Gewicht aus der Datei und zieht es von deiner Spule ab.</p>
+    <div class="actions"><button class="btn primary" data-a="share-gcode">${ic('spool')} Als Druck eintragen</button><button class="btn ghost" data-a="share-discard">Verwerfen</button></div></div>
+    <div class="actions"><button class="btn small ghost" data-a="share-asdoc">${ic('file')} Stattdessen als Unterlage ablegen</button></div></section>` };
   UI.shareMode = 'new';
   const first = (d.files[0].name || '').replace(/\.[^.]+$/, '');
   const prefill = d.title || (n === 1 && !isImageFile(d.files[0]) ? first : '');
@@ -2310,6 +2384,7 @@ function trashKidsLabel(kids) {
   if (np) parts.push(`${np} ${np === 1 ? 'Foto' : 'Fotos'}`);
   if (na) parts.push(`${na} ${na === 1 ? 'Datei' : 'Dateien'}`);
   if (ng) parts.push(`${ng} ${ng === 1 ? 'Note' : 'Noten'}`);
+  const nl = n(t => t === 'filLog'); if (nl) parts.push(`${nl} ${nl === 1 ? 'Verlaufseintrag' : 'Verlaufseinträgen'}`);
   return parts.length ? 'mit ' + parts.join(', ') : '';
 }
 function vTrash() {
@@ -2381,7 +2456,7 @@ function snippet(text, q) {
 const spTag = sp => `<span class="tag space-${sp}">${SPACES[sp].label}</span>`;
 function searchHTML(raw) {
   const q = raw.trim().toLowerCase();
-  if (q.length < 2) return `<p class="hint">Durchsucht Unterlagen (Titel, Notizen, Tags, Dateinamen, Beschriftungen), Lernfelder/Kategorien, Aufgaben, Notizen, Arbeiten und Termine – in Schule und Alltag.</p>`;
+  if (q.length < 2) return `<p class="hint">Durchsucht Unterlagen (Titel, Notizen, Tags, Dateinamen, Beschriftungen), Lernfelder/Kategorien, Aufgaben, Notizen, Arbeiten, Termine und Filament – in Schule und Alltag.</p>`;
   let h = '';
   const docs = live('docs').filter(d => docHay(d).includes(q)).sort((a, b) => b.updatedAt - a.updatedAt);
   if (docs.length) h += `<div class="grp">Unterlagen · ${docs.length}</div><div class="card">${docs.map(d => {
@@ -2402,6 +2477,8 @@ function searchHTML(raw) {
   if (es.length) h += `<div class="grp">Arbeiten · ${es.length}</div><div class="card">${es.map(examRow).join('')}</div>`;
   const evs = live('events').filter(e => (e.title + ' ' + (e.note || '')).toLowerCase().includes(q));
   if (evs.length) h += `<div class="grp">Termine · ${evs.length}</div><div class="card">${evs.map(e => eventRow(e)).join('')}</div>`;
+  const fl = live('filaments').filter(f => [f.name, f.brand, f.material, f.note].join(' ').toLowerCase().includes(q));
+  if (fl.length) h += `<div class="grp">Filament · ${fl.length}</div><div class="card">${fl.map(f => `<a class="row" href="#/fil/${f.id}">${spoolSVG(f, 38)}<span class="grow"><b>${esc(f.name)}</b><small>${esc([f.material, f.brand, 'noch ' + fmtG(filRest(f))].filter(Boolean).join(' · '))}</small></span></a>`).join('')}</div>`;
   return h || `<div class="card empty">${ic('search')}<p>Keine Treffer für „${esc(raw.trim())}“.</p></div>`;
 }
 const vSearch = () => ({ title: 'Suche', body: `<input class="inp" id="qinp" data-a-input="q" value="${esc(UI.q)}" placeholder="Suchen …" aria-label="Suche" autocomplete="off"><div id="sres" style="margin-top:12px">${searchHTML(UI.q)}</div>` });
@@ -3235,6 +3312,462 @@ Object.assign(ACT, {
       refreshTypesModal(); render();
     }
   }
+});
+/* =====================================================================
+   Oberfläche Teil 4: Filament – Spulen, Verbrauch eintragen, Wiegen, G-Code lesen
+   Daten: filaments (eine Spule je Eintrag), filLog (Verlauf: Druck, Wiegen, Neue Rolle, Korrektur)
+   ===================================================================== */
+const FIL_MATS = ['PLA', 'PLA+', 'PETG', 'TPU', 'ABS', 'ASA', 'Silk', 'PC', 'Nylon', 'Andere'];
+const FIL_DENSITY = { PLA: 1.24, 'PLA+': 1.24, Silk: 1.24, PETG: 1.27, TPU: 1.21, ABS: 1.04, ASA: 1.07, PC: 1.2, Nylon: 1.14 };   // g/cm³, nur für G-Code mit Meterangabe
+const FIL_LOW = 150;   // Standard: ab so viel Gramm gilt eine Spule als fast leer
+const FIL_COLORS = ['#111111', '#f4f4f4', '#9ca3af', '#dc2626', '#f97316', '#facc15', '#16a34a', '#2563eb', '#7c3aed', '#ec4899', '#8b5a2b', '#c0c0c0'];
+const FIL_SIZES = [250, 500, 1000, 2000];
+const FIL_KIND = { print: ['minus', 'Druck'], weigh: ['scale', 'Gewogen'], new: ['refresh', 'Neue Rolle'], fix: ['edit', 'Von Hand geändert'] };
+const numIn = v => { const n = parseFloat(String(v ?? '').trim().replace(',', '.')); return isNaN(n) ? null : n; };
+const filNum = (v, d) => { const n = numIn(v); return n == null ? d : n; };
+const filTotal = f => filNum(f.total, 1000);
+const filRest = f => Math.max(0, filNum(f.rest, 0));
+const filLowAt = f => filNum(f.low, FIL_LOW);
+const filPct = f => filTotal(f) > 0 ? Math.max(0, Math.min(1, filRest(f) / filTotal(f))) : 0;
+const filIsLow = f => !f.archived && filRest(f) <= filLowAt(f);
+const filColor = f => /^#[0-9a-f]{6}$/i.test(f.color || '') ? f.color : '#888888';
+const filsLive = () => live('filaments');
+const filsActive = () => filsLive().filter(f => !f.archived).sort((a, b) => (filIsLow(b) - filIsLow(a)) || cmp(a.name, b.name));
+const filLowCount = () => filsLive().filter(filIsLow).length;
+const filLogs = id => live('filLog').filter(l => l.filamentId === id).sort((a, b) => b.createdAt - a.createdAt);
+const filUsed = l => l.kind === 'new' ? 0 : Math.max(0, (+l.before || 0) - (+l.after || 0));
+const filRoute = () => /^#\/(filament|fil\/)/.test(location.hash);
+const isGcodeName = n => /\.(gcode|gco|g|3mf)$/i.test(n || '');
+const filShopUrl = u => /^https?:\/\//i.test(u || '') ? u : 'https://' + String(u || '').replace(/^[a-z]+:/i, '');
+function fmtG(v) {
+  const g = +v || 0, a = Math.abs(g);
+  if (a >= 1000) return (g / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' kg';
+  return g.toLocaleString('de-DE', { maximumFractionDigits: a < 100 ? 1 : 0 }) + ' g';
+}
+const fmtSecs = s => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; };
+
+/* Spule von der Seite: Filament als Scheibe, die mit dem Bestand kleiner wird */
+function spoolSVG(f, size = 58, big = false) {
+  const p = filPct(f), R = 18 + 27 * p, low = filIsLow(f);
+  const wind = p > 0.12 ? [0.4, 0.75].map(k => `<circle cx="50" cy="50" r="${(18 + (R - 18) * k).toFixed(1)}" class="sp-wind"/>`).join('') : '';
+  return `<svg class="spool-svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="47" fill="var(--bg)" stroke="${low ? 'var(--danger)' : 'var(--line-strong)'}" stroke-width="${low ? 3 : 2}"/>
+    ${p > 0 ? `<circle cx="50" cy="50" r="${R.toFixed(1)}" fill="${filColor(f)}" class="sp-fil"/>${wind}` : ''}
+    <circle cx="50" cy="50" r="17" fill="var(--card)" stroke="var(--line-strong)" stroke-width="2"/>
+    ${big ? `<text x="50" y="54" text-anchor="middle" class="sp-pct">${Math.round(p * 100)}%</text>` : `<circle cx="50" cy="50" r="5" fill="var(--bg)" stroke="var(--line-strong)" stroke-width="1.5"/>`}
+  </svg>`;
+}
+function filCard(f) {
+  const low = filIsLow(f);
+  return `<div class="card spool${low ? ' low' : ''}${f.archived ? ' arch' : ''}" style="--fc:${filColor(f)}" data-a="nav" data-to="/fil/${f.id}">
+    ${spoolSVG(f)}
+    <div class="sp-t"><b>${esc(f.name)}</b><small>${esc([f.material, f.brand].filter(Boolean).join(' · ') || ' ')}</small>
+      <div class="sp-g"><span class="${low ? 'lowtxt' : ''}">${fmtG(filRest(f))}</span><small> von ${fmtG(filTotal(f))}</small></div>
+      <div class="bar"><i style="width:${(filPct(f) * 100).toFixed(1)}%"></i></div></div>
+    ${f.archived ? '' : `<div class="sp-btns"><button class="icon-btn" data-a="fil-use" data-id="${f.id}" aria-label="Druck eintragen" title="Druck eintragen">${ic('minus')}</button><button class="icon-btn" data-a="fil-weigh" data-id="${f.id}" aria-label="Spule wiegen" title="Spule wiegen">${ic('scale')}</button></div>`}
+  </div>`;
+}
+
+/* ---------- Bestand ändern (immer mit Verlaufseintrag) ---------- */
+function filCheckLow(f) {   // fast leer → einmal eine Aufgabe „Nachkaufen“ anlegen (solange die alte offen ist, keine zweite)
+  if (!filIsLow(f)) return null;
+  const o = f.todoId && byId('todos', f.todoId); if (o && !o.done) return null;
+  const note = [[f.brand, f.material].filter(Boolean).join(' · '), f.price ? 'Preis: ' + f.price : '', f.shop ? filShopUrl(f.shop) : ''].filter(Boolean).join('\n');
+  const t = add('todos', { title: `Filament nachkaufen: ${f.name}`, due: '', prio: 1, done: false, note, subs: [], fieldId: null, docId: null, space: 'alltag' });
+  f.todoId = t.id; touch('filaments', f);
+  return t;
+}
+function filChange(f, rest, log) {
+  const before = filRest(f);
+  f.rest = Math.max(0, Math.round(rest * 10) / 10); touch('filaments', f);
+  const l = add('filLog', { filamentId: f.id, date: today(), before, after: f.rest, label: '', ...log });
+  return { l, t: filCheckLow(f) };
+}
+function filUndo(l) {   // nur der jüngste Eintrag einer Spule, sonst stimmt der Bestand nicht mehr
+  if (!l || l.deleted) return false;
+  const f = byId('filaments', l.filamentId); if (!f) return false;
+  if (filLogs(f.id)[0] !== l) { toast('Nur der letzte Eintrag lässt sich zurücknehmen', 'err'); return false; }
+  f.rest = +l.before || 0; touch('filaments', f);
+  l.trashHide = true; del('filLog', l);
+  return true;
+}
+function filUndoChange(r) {
+  if (!filUndo(r.l)) return;
+  const t = r.t, f = byId('filaments', r.l.filamentId);
+  if (t && !t.done && t.updatedAt === t.createdAt) { t.trashHide = true; del('todos', t); if (f && f.todoId === t.id) { f.todoId = ''; touch('filaments', f); } }
+}
+const filGramsFromMeters = (m, f) => m * 100 * Math.PI * Math.pow(filNum(f.dia, 1.75) / 20, 2) * (FIL_DENSITY[f.material] || 1.24);
+function filSpoolGuess(f) {   // Gewicht der leeren Spule: eigenes oder von einer Spule derselben Marke
+  if (numIn(f.spool) != null) return numIn(f.spool);
+  const b = (f.brand || '').trim().toLowerCase(); if (!b) return null;
+  const o = filsLive().find(x => x !== f && (x.brand || '').trim().toLowerCase() === b && numIn(x.spool) != null);
+  return o ? numIn(o.spool) : null;
+}
+
+/* ---------- G-Code / 3MF lesen (Orca, Flash Studio, Creality Print, PrusaSlicer, Cura, Simplify3D) ---------- */
+async function sliceText(b) {   // nur Anfang und Ende: dort stehen die Angaben, die Mitte kann viele MB groß sein
+  const H = 300000, T = 800000;
+  if (b.size <= H + T) return b.text();
+  return (await b.slice(0, H).text()) + '\n' + (await b.slice(b.size - T).text());
+}
+async function readSliceFile(file) {
+  const name = file.name || '';
+  const out = { file: name, name: name.replace(/\.gcode\.3mf$/i, '').replace(/\.(gcode|gco|g|3mf)$/i, '').replace(/_+/g, ' ').trim(), grams: null, meters: null, type: '', colour: '', time: '' };
+  let txt = '';
+  if (/\.3mf$/i.test(name)) {
+    const z = await zipRead(file);
+    const cn = z.names.find(n => /slice_info\.config$/i.test(n));
+    if (cn) {
+      const x = await (await z.get(cn)).text();
+      let g = 0, found = false;
+      for (const m of x.matchAll(/used_g="([\d.]+)"/g)) { g += +m[1]; found = true; }
+      if (!found) { const m = x.match(/key="weight"\s+value="([\d.]+)"/); if (m) { g = +m[1]; found = true; } }
+      if (found && g > 0) out.grams = g;
+      const t = x.match(/<filament[^>]*\btype="([^"]+)"/); if (t) out.type = t[1];
+      const c = x.match(/<filament[^>]*\bcolor="(#[0-9a-fA-F]{6})/); if (c) out.colour = c[1];
+      const pr = x.match(/key="prediction"\s+value="(\d+)"/); if (pr) out.time = fmtSecs(+pr[1]);
+    }
+    if (out.grams == null) { const gn = z.names.find(n => /\.gcode$/i.test(n)); if (gn) txt = await sliceText(await z.get(gn)); }
+    if (!txt) return out;
+  } else txt = await sliceText(file);
+  const sum = s => s.split(/[,;]/).map(x => parseFloat(x)).filter(n => !isNaN(n)).reduce((a, b) => a + b, 0);
+  const pick = re => { const m = txt.match(re); return m ? m[1] : null; };
+  let v;
+  if (out.grams == null) {
+    if ((v = pick(/total filament weight \[g\]\s*[:=]\s*([\d., ]+)/i)) != null) out.grams = sum(v);
+    else if ((v = pick(/total filament used \[g\]\s*[:=]\s*([\d.]+)/i)) != null) out.grams = +v;
+    else if ((v = pick(/filament used \[g\]\s*[:=]\s*([\d., ]+)/i)) != null) out.grams = sum(v);
+    else if ((v = pick(/plastic weight:\s*([\d.]+)\s*g/i)) != null) out.grams = +v;
+    else if ((v = pick(/;\s*filament used:\s*([\d., m]+)/i)) != null) out.meters = sum(v.replace(/m/g, ''));
+    else if ((v = pick(/filament used \[mm\]\s*[:=]\s*([\d., ]+)/i)) != null) out.meters = sum(v) / 1000;
+    if (out.grams != null && !(out.grams > 0)) out.grams = null;
+    if (out.meters != null && !(out.meters > 0)) out.meters = null;
+  }
+  if (!out.type) out.type = ((pick(/;\s*filament_type\s*=\s*([^\r\n]+)/i) || '').split(/[;,]/)[0] || '').trim();
+  if (!out.colour) out.colour = pick(/;\s*filament_colou?r\s*=\s*(#[0-9a-f]{6})/i) || '';
+  if (!out.time) {
+    const t = pick(/estimated printing time[^=\r\n]*=\s*([^\r\n]+)/i);
+    if (t) out.time = t.trim(); else { const s = pick(/;TIME:(\d+)/); if (s) out.time = fmtSecs(+s); }
+  }
+  return out;
+}
+function filGuess(info) {   // passende Spule vorschlagen: gleiches Material, dann ähnlichste Farbe, sonst die zuletzt benutzte
+  const act = filsActive(); if (!act.length) return null;
+  const last = byId('filaments', localStorage.getItem('sv_fil_last') || '');
+  let cand = act;
+  const ty = ((info && info.type) || '').toUpperCase();
+  if (ty) {
+    const fam = s => (s || '').toUpperCase().replace(/[^A-Z]/g, '').replace(/^SILK.*/, 'PLA').slice(0, 3);
+    const same = act.filter(f => (f.material || '').toUpperCase() === ty);
+    const fsame = act.filter(f => fam(f.material) === fam(ty));
+    if (same.length) cand = same; else if (fsame.length) cand = fsame;
+  }
+  if (info && /^#[0-9a-f]{6}$/i.test(info.colour || '')) {
+    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const dist = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+    return cand.slice().sort((a, b) => dist(filColor(a), info.colour) - dist(filColor(b), info.colour))[0];
+  }
+  if (last && !last.archived && cand.includes(last)) return last;
+  return cand[0];
+}
+function pickFile(cb) {
+  const i = document.createElement('input'); i.type = 'file';
+  i.onchange = () => { const f = i.files && i.files[0]; if (f) cb(f); };
+  i.click();
+}
+async function filFromFile(file, after) {
+  if (!isGcodeName(file.name)) { toast('Das ist keine G-Code-Datei (.gcode oder .3mf)', 'err'); return; }
+  let info = null;
+  try { info = await readSliceFile(file); } catch (e) { toast('Die Datei konnte nicht gelesen werden', 'err'); }
+  filUseModal({ info, after });
+}
+
+/* ---------- Dialoge ---------- */
+function filModal(id) {
+  const f = id ? byId('filaments', id) : null;
+  const brands = [...new Set(filsLive().map(x => (x.brand || '').trim()).filter(Boolean))].sort(cmp);
+  const col = f ? filColor(f) : FIL_COLORS[0], total = f ? filTotal(f) : 1000, mat = f ? f.material : 'PLA';
+  // Neue Spule: Bestand am besten wiegen statt schätzen. Volle Rolle wiegen → Gewicht der leeren Spule; angebrochene Rolle wiegen → Rest.
+  const stateHTML = f ? `<label class="lbl">Noch drauf (g)</label><input class="inp" name="rest" inputmode="decimal" value="${filRest(f)}" autocomplete="off">`
+    : `<label class="lbl">Zustand der Rolle</label>
+    <div class="seg"><button type="button" data-st="new" class="on">Neu und voll</button><button type="button" data-st="open">Angebrochen</button></div>
+    <div data-stp="new"><label class="lbl">Waage zeigt (g) – optional</label><input class="inp" name="wnew" inputmode="decimal" autocomplete="off" placeholder="volle Rolle wiegen">
+      <p class="hint">Volle Rolle ohne Tüte und Trockenbeutel auf die Küchenwaage legen. LifeVault rechnet daraus aus, was die leere Spule wiegt – das braucht es später zum Nachwiegen.</p></div>
+    <div data-stp="open" hidden><div class="two"><div><label class="lbl">Waage zeigt (g)</label><input class="inp" name="wopen" inputmode="decimal" autocomplete="off"></div>
+      <div><label class="lbl">Leere Spule (g)</label><input class="inp" name="sopen" inputmode="decimal" autocomplete="off" placeholder="z. B. 200"></div></div>
+      <p class="hint" data-sguess>Das Gewicht der leeren Spule steht oft beim Hersteller. Am genauesten: eine leere Spule derselben Sorte wiegen.</p>
+      <label class="lbl">Ohne Waage: noch drauf, geschätzt (g)</label><input class="inp" name="rest" inputmode="decimal" autocomplete="off"></div>
+    <p class="fil-after" data-res></p>`;
+  return askModal(`<h3>${f ? 'Spule bearbeiten' : 'Neue Spule'}</h3><form>
+    <label class="lbl">Name</label><input class="inp" name="name" value="${esc(f ? f.name : '')}" placeholder="z. B. PLA Schwarz" autocomplete="off">
+    <div class="two"><div><label class="lbl">Material</label><select class="inp" name="mat">${FIL_MATS.map(x => `<option ${x === mat ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div><label class="lbl">Marke</label><input class="inp" name="brand" list="fil-brands" value="${esc(f ? f.brand || '' : '')}" placeholder="z. B. Sunlu" autocomplete="off"><datalist id="fil-brands">${brands.map(b => `<option value="${esc(b)}">`).join('')}</datalist></div></div>
+    <label class="lbl">Farbe</label><div class="colors fil-colors">${FIL_COLORS.map(c => `<button type="button" data-fc="${c}" style="background:${c}" class="${c === col ? 'on' : ''}" aria-label="Farbe"></button>`).join('')}<label class="fil-cpick ${FIL_COLORS.includes(col) ? '' : 'on'}" title="Eigene Farbe"><input type="color" name="color" value="${col}" aria-label="Eigene Farbe"></label></div>
+    <label class="lbl">Volle Rolle laut Etikett (g)</label><input class="inp" name="total" inputmode="decimal" value="${total}" autocomplete="off">
+    <div class="chips" style="margin-top:8px">${FIL_SIZES.map(s => `<button type="button" class="chip btnlike" data-size="${s}">${fmtG(s)}</button>`).join('')}</div>
+    ${stateHTML}
+    <details class="more"${f && (f.spool != null || f.shop || f.note) ? ' open' : ''}><summary>${ic('sliders')} Mehr</summary>
+      <div class="two">${f ? `<div><label class="lbl">Leere Spule (g)</label><input class="inp" name="spool" inputmode="decimal" value="${f.spool != null ? esc(String(f.spool)) : ''}" placeholder="fürs Wiegen" autocomplete="off"></div>` : ''}
+        <div><label class="lbl">Warnen ab (g)</label><input class="inp" name="low" inputmode="decimal" value="${f ? filLowAt(f) : FIL_LOW}" autocomplete="off"></div>
+        <div><label class="lbl">Durchmesser</label><select class="inp" name="dia">${['1.75', '2.85'].map(d => `<option value="${d}" ${String((f && f.dia) || '1.75') === d ? 'selected' : ''}>${d.replace('.', ',')} mm</option>`).join('')}</select></div>
+        <div><label class="lbl">Preis</label><input class="inp" name="price" value="${esc(f ? f.price || '' : '')}" placeholder="z. B. 19,99 €" autocomplete="off"></div></div>
+      <label class="lbl">Shop-Link</label><input class="inp" name="shop" type="url" value="${esc(f ? f.shop || '' : '')}" placeholder="https://…" autocomplete="off">
+      <label class="lbl">Notiz</label><textarea class="inp" name="note" style="min-height:64px" placeholder="z. B. Düse 210 °C, Bett 60 °C">\n${esc(f ? f.note || '' : '')}</textarea>
+    </details>
+    <div class="mact">${f ? `<button type="button" class="btn danger" data-del style="margin-right:auto" aria-label="Löschen">${ic('trash')}</button>` : ''}<button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">${f ? 'Speichern' : 'Anlegen'}</button></div></form>`,
+  (m, done) => {
+    const F = $('form', m); let color = col, st = 'new';
+    const mark = b => { $$('[data-fc]', m).forEach(x => x.classList.toggle('on', x === b)); $('.fil-cpick', m).classList.toggle('on', !b); };
+    $$('[data-fc]', m).forEach(b => b.onclick = () => { color = b.dataset.fc; F.color.value = color; mark(b); });
+    F.color.oninput = () => { color = F.color.value; mark(null); };
+    const tot = () => numIn(F.total.value) > 0 ? numIn(F.total.value) : 1000;
+    const res = $('[data-res]', m);
+    const upd = () => {
+      if (f || !res) return;
+      if (st === 'new') {
+        const w = numIn(F.wnew.value), sp = w != null ? w - tot() : null;
+        res.innerHTML = sp == null ? `Startet mit <b>${fmtG(tot())}</b>.` : sp > 0 && sp < 1500 ? `Leere Spule wiegt also <b>${fmtG(sp)}</b>. Startet mit ${fmtG(tot())}.` : `Das passt nicht zusammen – Waage und Etikett prüfen.`;
+        res.classList.toggle('warn', sp != null && !(sp > 0 && sp < 1500));
+      } else {
+        const w = numIn(F.wopen.value), s = numIn(F.sopen.value), r = numIn(F.rest.value);
+        res.innerHTML = w != null && s != null ? `Noch drauf: <b>${fmtG(Math.max(0, w - s))}</b>` : r != null ? `Noch drauf (geschätzt): <b>${fmtG(r)}</b>` : 'Waage und leere Spule eintragen – oder den Rest schätzen.';
+        res.classList.remove('warn');
+      }
+    };
+    const guess = () => {   // Leerspulen-Gewicht von einer Spule derselben Marke vorschlagen
+      if (f || !F.sopen || F.sopen.value) return;
+      const g = filSpoolGuess({ brand: F.brand.value, spool: null });
+      $('[data-sguess]', m).textContent = g != null ? `Vorschlag von deiner anderen ${F.brand.value.trim()}-Spule: ${fmtG(g)}.` : 'Das Gewicht der leeren Spule steht oft beim Hersteller. Am genauesten: eine leere Spule derselben Sorte wiegen.';
+      if (g != null) { F.sopen.value = String(g).replace('.', ','); upd(); }
+    };
+    $$('[data-st]', m).forEach(b => b.onclick = () => {
+      st = b.dataset.st; $$('[data-st]', m).forEach(x => x.classList.toggle('on', x === b));
+      $$('[data-stp]', m).forEach(p => { p.hidden = p.dataset.stp !== st; });
+      guess(); upd();
+    });
+    $$('[data-size]', m).forEach(b => b.onclick = () => { F.total.value = b.dataset.size; upd(); });
+    F.total.oninput = upd;
+    if (!f) { F.wnew.oninput = upd; F.wopen.oninput = upd; F.sopen.oninput = upd; F.rest.oninput = upd; F.brand.addEventListener('change', guess); }
+    upd();
+    if (f) $('[data-del]', m).onclick = async () => { done(null); if (await confirmModal({ title: 'Spule löschen?', text: `„${f.name}“ und ihr Verlauf kommen in den Papierkorb.` })) filDelete(f); };
+    F.onsubmit = ev => {
+      ev.preventDefault();
+      const name = F.name.value.trim(); if (!name) { F.name.focus(); return; }
+      const t = tot();
+      const props = { name, material: F.mat.value, brand: F.brand.value.trim(), color, total: t, low: numIn(F.low.value) ?? FIL_LOW, price: F.price.value.trim(), dia: F.dia.value, shop: F.shop.value.trim(), note: F.note.value.trim() };
+      if (f) {
+        const restIn = numIn(F.rest.value), nr = restIn == null ? filRest(f) : Math.max(0, restIn);
+        Object.assign(f, props, { spool: numIn(F.spool.value) });
+        if (nr !== filRest(f)) filChange(f, nr, { kind: 'fix', grams: nr, label: 'Von Hand geändert' });
+        else { touch('filaments', f); filCheckLow(f); }
+        done(true); render(); return;
+      }
+      let rest = t, spool = null, weighed = false;
+      if (st === 'new') {
+        const w = numIn(F.wnew.value);
+        if (w != null) { const sp = w - t; if (!(sp > 0 && sp < 1500)) { F.wnew.focus(); return; } spool = Math.round(sp); weighed = true; }
+      } else {
+        const w = numIn(F.wopen.value), s = numIn(F.sopen.value), r = numIn(F.rest.value);
+        if (w != null && s != null) { rest = Math.max(0, w - s); spool = s; weighed = true; }
+        else if (r != null) { rest = Math.max(0, r); spool = s; }
+        else { (w == null ? F.wopen : F.sopen).focus(); return; }
+      }
+      const n = add('filaments', { ...props, spool, rest: Math.round(rest * 10) / 10, archived: false, todoId: '' });
+      add('filLog', { filamentId: n.id, date: today(), kind: 'new', before: 0, after: n.rest, grams: n.rest, label: weighed ? 'Spule angelegt (gewogen)' : 'Spule angelegt' });
+      filCheckLow(n);
+      done(true); go('/fil/' + n.id);
+    };
+    setTimeout(() => F.name.focus(), 30);
+  });
+}
+function filUseModal(preset = {}) {
+  const act = filsActive();
+  if (!act.length) { toast('Lege zuerst eine Spule an'); filModal(); return; }
+  let info = preset.info || null;
+  const sel = (preset.filId && byId('filaments', preset.filId)) || filGuess(info) || act[0];
+  return askModal(`<h3>Druck eintragen</h3><form>
+    <label class="lbl">Spule</label><select class="inp" name="fil">${act.map(f => `<option value="${f.id}" ${f === sel ? 'selected' : ''}>${esc(f.name)} – noch ${esc(fmtG(filRest(f)))}</option>`).join('')}</select>
+    <div class="two"><div><label class="lbl">Verbraucht (g)</label><input class="inp" name="g" inputmode="decimal" autocomplete="off" placeholder="z. B. 12,5"></div>
+      <div><label class="lbl">Datum</label><input type="date" class="inp" name="date" value="${today()}"></div></div>
+    <label class="lbl">Was hast du gedruckt?</label><input class="inp" name="label" autocomplete="off" placeholder="z. B. Halter für die Wand">
+    <div class="fil-gc"><button type="button" class="btn small" data-gc>${ic('file')} Aus G-Code lesen</button><span class="hint" data-gcinfo></span></div>
+    <p class="fil-after" data-after></p>
+    <div class="mact"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">Eintragen</button></div></form>`,
+  (m, done) => {
+    const F = $('form', m), inf = $('[data-gcinfo]', m), after = $('[data-after]', m);
+    const cur = () => byId('filaments', F.fil.value);
+    const put = g => { F.g.value = String(Math.round(g * 10) / 10).replace('.', ','); };
+    const apply = () => {
+      if (!info) return;
+      if (info.grams != null) put(info.grams);
+      else if (info.meters != null && cur()) put(filGramsFromMeters(info.meters, cur()));
+      if (info.name && !F.label.value) F.label.value = info.name;
+      inf.textContent = info.grams != null ? `${fmtG(info.grams)} laut Datei${info.time ? ' · ' + info.time : ''}`
+        : info.meters != null ? `${info.meters.toLocaleString('de-DE', { maximumFractionDigits: 2 })} m laut Datei, in Gramm umgerechnet`
+          : 'Kein Gewicht in der Datei gefunden – bitte Gramm eintippen';
+    };
+    const upd = () => {
+      const f = cur(), g = numIn(F.g.value); if (!f) { after.textContent = ''; return; }
+      const r = filRest(f) - (g || 0), warn = g > 0 && r <= filLowAt(f);
+      after.innerHTML = g > 0 ? `Danach noch <b>${fmtG(Math.max(0, r))}</b> auf der Spule${r < 0 ? ' (mehr, als drauf war)' : warn ? ' – fast leer' : ''}` : `Auf der Spule: <b>${fmtG(filRest(f))}</b>`;
+      after.classList.toggle('warn', warn);
+    };
+    F.fil.onchange = () => { if (info && info.grams == null && info.meters != null) apply(); upd(); };
+    F.g.oninput = upd;
+    $('[data-gc]', m).onclick = () => pickFile(async file => {
+      if (!isGcodeName(file.name)) { inf.textContent = 'Bitte eine .gcode- oder .3mf-Datei wählen'; return; }
+      inf.textContent = 'Lese Datei …';
+      try { info = await readSliceFile(file); } catch (e) { info = null; inf.textContent = 'Die Datei konnte nicht gelesen werden'; return; }
+      const g = filGuess(info); if (g && !preset.filId) F.fil.value = g.id;
+      apply(); upd();
+    });
+    apply(); upd();
+    F.onsubmit = ev => {
+      ev.preventDefault();
+      const f = cur(), g = numIn(F.g.value);
+      if (!f) return; if (!(g > 0)) { F.g.focus(); return; }
+      try { localStorage.setItem('sv_fil_last', f.id); } catch (e) { /* egal */ }
+      const r = filChange(f, filRest(f) - g, { kind: 'print', grams: g, label: F.label.value.trim(), date: F.date.value || today(), time: (info && info.time) || '', file: (info && info.file) || '' });
+      done(true);
+      if (preset.after) preset.after(); else render();
+      toast(`−${fmtG(g)} · ${f.name}: noch ${fmtG(filRest(f))}${r.t ? ' · Nachkauf-Aufgabe angelegt' : ''}`, '', { label: 'Rückgängig', fn: () => { filUndoChange(r); render(); } });
+    };
+    setTimeout(() => (F.g.value ? F.label : F.g).focus(), 30);
+  });
+}
+function filWeighModal(id) {
+  const f = byId('filaments', id); if (!f) return;
+  const sg = filSpoolGuess(f), guessed = sg != null && numIn(f.spool) == null;
+  return askModal(`<h3>Spule wiegen</h3><p class="hint" style="margin-top:0">Leg die Spule mit dem Filament auf die Küchenwaage.</p><form>
+    <div class="two"><div><label class="lbl">Waage zeigt (g)</label><input class="inp" name="w" inputmode="decimal" autocomplete="off"></div>
+      <div><label class="lbl">Leere Spule (g)</label><input class="inp" name="s" inputmode="decimal" autocomplete="off" value="${sg != null ? String(sg).replace('.', ',') : ''}" placeholder="z. B. 200"></div></div>
+    <p class="hint">${guessed ? 'Vorschlag von einer anderen Spule derselben Marke. ' : ''}${sg == null ? 'Das Gewicht der leeren Spule steht oft beim Hersteller; am genauesten ist eine leere Spule derselben Sorte. Tipp: Wiegst du künftig jede neue Rolle, bevor du druckst, rechnet LifeVault es selbst aus. ' : ''}Das Gewicht der leeren Spule merkt sich LifeVault.</p>
+    <p class="fil-after" data-after></p>
+    <div class="mact"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">Übernehmen</button></div></form>`,
+  (m, done) => {
+    const F = $('form', m), after = $('[data-after]', m);
+    const upd = () => { const w = numIn(F.w.value), s = numIn(F.s.value); after.innerHTML = w != null && s != null ? `Filament drauf: <b>${fmtG(Math.max(0, w - s))}</b> (bisher ${fmtG(filRest(f))})` : ''; };
+    F.w.oninput = upd; F.s.oninput = upd;
+    F.onsubmit = ev => {
+      ev.preventDefault();
+      const w = numIn(F.w.value), s = numIn(F.s.value);
+      if (w == null) { F.w.focus(); return; } if (s == null) { F.s.focus(); return; }
+      f.spool = s;
+      const r = filChange(f, w - s, { kind: 'weigh', grams: w });
+      done(true); render();
+      toast(`${f.name}: ${fmtG(filRest(f))} drauf${r.t ? ' · Nachkauf-Aufgabe angelegt' : ''}`, '', { label: 'Rückgängig', fn: () => { filUndoChange(r); render(); } });
+    };
+    setTimeout(() => F.w.focus(), 30);
+  });
+}
+function filRenew(f) {
+  return askModal(`<h3>Neue Rolle angefangen?</h3><p>„${esc(f.name)}“ wird wieder auf ${fmtG(filTotal(f))} gesetzt.</p><form>
+    <label class="lbl">Volle neue Rolle wiegen (g) – optional</label><input class="inp" name="w" inputmode="decimal" autocomplete="off" placeholder="Waage zeigt …">
+    <p class="hint">Ohne Tüte und Trockenbeutel. Dann stimmt das Gewicht der leeren Spule fürs spätere Nachwiegen${numIn(f.spool) != null ? ` (bisher ${fmtG(f.spool)})` : ''}.</p>
+    <p class="fil-after" data-res></p>
+    <div class="mact"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">Neue Rolle</button></div></form>`,
+  (m, done) => {
+    const F = $('form', m), res = $('[data-res]', m);
+    F.w.oninput = () => { const w = numIn(F.w.value), sp = w != null ? w - filTotal(f) : null; res.innerHTML = sp == null ? '' : sp > 0 && sp < 1500 ? `Leere Spule wiegt also <b>${fmtG(sp)}</b>.` : 'Das passt nicht zusammen – Waage und Etikett prüfen.'; res.classList.toggle('warn', sp != null && !(sp > 0 && sp < 1500)); };
+    F.onsubmit = ev => {
+      ev.preventDefault();
+      const w = numIn(F.w.value);
+      if (w != null) { const sp = w - filTotal(f); if (!(sp > 0 && sp < 1500)) { F.w.focus(); return; } f.spool = Math.round(sp); }
+      const before = filRest(f); f.rest = filTotal(f); f.archived = false;
+      const t = f.todoId && byId('todos', f.todoId);
+      if (t && !t.done) { t.done = true; t.doneAt = now(); touch('todos', t); }
+      f.todoId = ''; touch('filaments', f);
+      add('filLog', { filamentId: f.id, date: today(), kind: 'new', before, after: f.rest, grams: f.rest, label: w != null ? 'Neue Rolle (gewogen)' : 'Neue Rolle' });
+      done(true); render(); toast(`${f.name}: neue Rolle mit ${fmtG(f.rest)}${t && t.done ? ' · Nachkauf-Aufgabe abgehakt' : ''}`);
+    };
+    setTimeout(() => F.w.focus(), 30);
+  });
+}
+function filDelete(f) {
+  del('filaments', f);
+  if (filRoute()) go('/filament'); else render();
+  toast(`„${f.name}“ gelöscht`, '', { label: 'Rückgängig', fn: () => restoreTrash('filaments', f).then(() => render()) });
+}
+
+/* ---------- Ansichten ---------- */
+function vFilament() {
+  const all = filsLive(), act = filsActive(), arch = all.filter(f => f.archived).sort((a, b) => cmp(a.name, b.name));
+  if (!all.length) return { title: 'Filament', body: `<div class="card empty">${ic('spool')}<p>Hier verwaltest du dein Filament. Lege deine Spulen an. Nach jedem Druck trägst du die Gramm aus dem Slicer ein, liest sie aus der G-Code-Datei oder wiegst die Spule – so weißt du immer, was noch da ist.</p><button class="btn primary" data-a="fil-new">${ic('plus')} Erste Spule anlegen</button></div>` };
+  const mats = [...new Set(act.map(f => f.material).filter(Boolean))];
+  if (UI.filMat && !mats.includes(UI.filMat)) UI.filMat = '';
+  const shown = act.filter(f => !UI.filMat || f.material === UI.filMat);
+  const lowN = act.filter(filIsLow).length, stock = act.reduce((n, f) => n + filRest(f), 0);
+  const m0 = today().slice(0, 7), month = live('filLog').filter(l => (l.date || '').startsWith(m0)).reduce((n, l) => n + filUsed(l), 0);
+  let h = `<div class="fil-sum"><span><b>${act.length}</b> ${act.length === 1 ? 'Spule' : 'Spulen'}</span><span><b>${fmtG(stock)}</b> auf Lager</span><span><b>${fmtG(month)}</b> diesen Monat verdruckt</span>${lowN ? `<span class="lowtxt"><b>${lowN}</b> fast leer</span>` : ''}</div>`;
+  h += `<div class="fil-acts"><button class="btn primary" data-a="fil-use">${ic('minus')} Druck eintragen</button><button class="btn" data-a="fil-gcode">${ic('file')} G-Code</button></div>`;
+  h += `<p class="hint fil-tip"><span class="mob">Am Handy: G-Code-Datei in der Datei-App teilen und LifeVault wählen.</span><span class="desk">Du kannst die G-Code-Datei auch einfach hierher ziehen.</span></p>`;
+  h += `<section><div class="sec-h"><h2>Spulen</h2><button class="btn small" data-a="fil-new">${ic('plus')} Spule</button></div>`;
+  if (mats.length > 1) h += `<div class="chips fil-mats"><button class="chip btnlike ${!UI.filMat ? 'on' : ''}" data-a="fil-mat" data-v="">Alle</button>${mats.map(x => `<button class="chip btnlike ${UI.filMat === x ? 'on' : ''}" data-a="fil-mat" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+  h += shown.length ? `<div class="spools">${shown.map(filCard).join('')}</div>` : `<p class="hint">Keine Spule ${UI.filMat ? 'mit diesem Material' : 'aktiv'}.</p>`;
+  if (arch.length) h += `<details class="more fil-arch"><summary>${ic('layers')} Ausgeblendet (${arch.length})</summary><div class="spools">${arch.map(filCard).join('')}</div></details>`;
+  h += '</section>';
+  return { title: 'Filament', body: h };
+}
+function filLogRow(l, newest) {
+  const [icn, word] = FIL_KIND[l.kind] || FIL_KIND.fix, d = (+l.after || 0) - (+l.before || 0);
+  const title = l.kind === 'print' ? (l.label || 'Druck') : l.kind === 'weigh' ? 'Gewogen' : (l.label || word);
+  const sub = [fmtDate(l.date), l.kind === 'print' && l.time ? l.time : '', l.kind === 'weigh' ? `Waage ${fmtG(l.grams)}` : ''].filter(Boolean).join(' · ');
+  return `<div class="row fil-log"><span class="ico">${ic(icn)}</span><span class="grow"><b>${esc(title)}</b><small>${esc(sub)}</small></span>
+    <span class="fl-d ${d > 0 ? 'pos' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${fmtG(Math.abs(d))}</span>${newest ? `<button class="icon-btn" data-a="fil-undo" data-id="${l.id}" aria-label="Rückgängig" title="Rückgängig">${ic('undo')}</button>` : ''}</div>`;
+}
+function vFil(id) {
+  const f = byId('filaments', id); if (!f) return null;
+  const logs = filLogs(f.id), low = filIsLow(f);
+  const roll = []; for (const l of logs) { if (l.kind === 'new') break; roll.push(l); }
+  const prints = roll.filter(l => l.kind === 'print'), avg = prints.length ? prints.reduce((n, l) => n + (+l.grams || 0), 0) / prints.length : null;
+  const used30 = logs.filter(l => l.createdAt > now() - 30 * 864e5).reduce((n, l) => n + filUsed(l), 0);
+  let h = `<div class="card fil-hero${low ? ' low' : ''}" style="--fc:${filColor(f)}">${spoolSVG(f, 108, true)}
+    <div class="fh-t"><b class="fh-g">${fmtG(filRest(f))}</b><small>von ${fmtG(filTotal(f))}${low ? ' · fast leer' : ''}</small>
+      <div class="chips" style="margin-top:8px">${f.material ? `<span class="tag">${esc(f.material)}</span>` : ''}${f.brand ? `<span class="tag">${esc(f.brand)}</span>` : ''}${f.archived ? '<span class="tag">ausgeblendet</span>' : ''}</div></div></div>`;
+  h += `<div class="fil-acts"><button class="btn primary" data-a="fil-use" data-id="${f.id}">${ic('minus')} Druck</button><button class="btn" data-a="fil-weigh" data-id="${f.id}">${ic('scale')} Wiegen</button><button class="btn" data-a="fil-renew" data-id="${f.id}">${ic('refresh')} Neue Rolle</button>${f.shop ? `<a class="btn" href="${esc(filShopUrl(f.shop))}" target="_blank" rel="noopener">${ic('open')} Nachkaufen</a>` : ''}</div>`;
+  h += `<div class="stats"><div class="stat"><small>Drucke</small><b>${prints.length}</b><span>diese Rolle</span></div>
+    <div class="stat"><small>Ø pro Druck</small><b>${avg != null ? fmtG(avg) : '–'}</b><span>${avg ? `reicht für ≈ ${Math.floor(filRest(f) / avg)}` : 'noch kein Druck'}</span></div>
+    <div class="stat"><small>30 Tage</small><b>${fmtG(used30)}</b><span>verbraucht</span></div></div>`;
+  h += `<section><div class="sec-h"><h2>Verlauf</h2></div>${logs.length ? `<div class="card">${logs.slice(0, 50).map((l, i) => filLogRow(l, i === 0)).join('')}</div>` : '<p class="hint">Noch nichts eingetragen.</p>'}</section>`;
+  const info = [['Leere Spule', numIn(f.spool) != null ? fmtG(f.spool) : '–'], ['Warnen ab', fmtG(filLowAt(f))], ['Durchmesser', `${String(f.dia || '1.75').replace('.', ',')} mm`], f.price ? ['Preis', f.price] : null, f.note ? ['Notiz', f.note] : null].filter(Boolean);
+  h += `<section style="margin-top:20px"><div class="sec-h"><h2>Angaben</h2><button class="btn small" data-a="fil-edit" data-id="${f.id}">${ic('edit')} Bearbeiten</button></div><dl class="card pad fil-info">${info.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>`;
+  return { title: f.name, back: '/filament', actions: `<button class="icon-btn" data-a="fil-menu" data-id="${f.id}" aria-label="Mehr">${ic('more')}</button>`, body: h };
+}
+
+Object.assign(ACT, {
+  'fil-new': () => filModal(),
+  'fil-edit': el => filModal(el.dataset.id),
+  'fil-use': el => filUseModal({ filId: el.dataset.id }),
+  'fil-weigh': el => filWeighModal(el.dataset.id),
+  'fil-renew': el => { const f = byId('filaments', el.dataset.id); if (f) filRenew(f); },
+  'fil-undo': el => { const l = byId('filLog', el.dataset.id); if (l && filUndo(l)) { render(); toast('Eintrag zurückgenommen'); } },
+  'fil-mat': el => { UI.filMat = el.dataset.v; render(); },
+  'fil-gcode': () => pickFile(file => filFromFile(file)),
+  'fil-menu': el => {
+    const f = byId('filaments', el.dataset.id); if (!f) return;
+    menuModal([
+      { label: 'Bearbeiten', icon: 'edit', fn: () => filModal(f.id) },
+      { label: 'Neue Rolle angefangen', icon: 'refresh', fn: () => filRenew(f) },
+      { label: f.archived ? 'Wieder einblenden' : 'Ausblenden (aufgebraucht)', icon: 'layers', fn: () => { f.archived = !f.archived; touch('filaments', f); render(); } },
+      { label: 'Löschen', icon: 'trash', danger: true, fn: async () => { if (await confirmModal({ title: 'Spule löschen?', text: `„${f.name}“ und ihr Verlauf kommen in den Papierkorb.` })) filDelete(f); } }
+    ]);
+  },
+  'share-gcode': () => {
+    const d = UI.share; if (!d || !d.files.length) return;
+    filFromFile(d.files[0], async () => { await clearShare(); go('/filament'); });
+  },
+  'share-asdoc': () => { UI.shareAsDoc = true; render(); }
+});
+/* G-Code am PC einfach auf die Filament-Seite ziehen */
+document.addEventListener('dragover', e => {
+  if (!filRoute() || !e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
+  e.preventDefault(); document.body.classList.add('fil-dragging');
+});
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('fil-dragging'); });
+document.addEventListener('drop', e => {
+  document.body.classList.remove('fil-dragging');
+  if (!filRoute() || !e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault(); filFromFile(e.dataTransfer.files[0]);
 });
 </script>
 </body>
