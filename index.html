@@ -573,6 +573,66 @@ button.stat:hover{border-color:var(--accent);border-top-color:var(--tone,var(--a
 body.fil-dragging #view{outline:2px dashed var(--accent);outline-offset:-6px}
 @media (max-width:899px){#nav a.deskonly{display:none}}
 @media (min-width:900px){#top .mobonly{display:none}}
+
+/* ---------- Werkstatt: Reiter, Bauteile (Regal), 3D-Druck ---------- */
+.ws-tabs button span{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:380px){.ws-tabs button svg{display:none}}
+.rack{padding:10px 10px 12px;margin-bottom:12px}
+.rack-h{display:flex;align-items:center;gap:10px;margin:0 2px 8px}
+.rack-h b{font-family:var(--font-d);font-size:1.06rem;font-weight:600}
+.rack-h small{color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rack-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px}
+.fach{position:relative;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:2px;padding:6px 7px;border:1px solid var(--line-strong);border-radius:var(--radius-s);background:var(--bg);color:var(--text);cursor:pointer;text-align:left;font:inherit}
+.fach b{font-family:var(--font-d);font-size:1.05rem;font-weight:700;line-height:1}
+.fach small{display:block;width:100%;font-size:.74rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.fach em{position:absolute;top:5px;right:6px;font-style:normal;font-size:.7rem;color:var(--muted);font-family:var(--font-d)}
+.fach.empty{opacity:.55;border-style:dashed}
+.fach.hit{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);opacity:1}
+.fach:hover{border-color:var(--text)}
+.part-row .fachno{font-family:var(--font-d);font-weight:600;font-size:.9rem;color:var(--accent);white-space:nowrap}
+.part-row .qty{display:flex;align-items:center;gap:2px;flex:none}
+.part-row .qty b{min-width:44px;text-align:center;font-family:var(--font-d);font-size:1.05rem}
+.part-row .qty-ro{font-family:var(--font-d);white-space:nowrap}
+.part-row.hl{box-shadow:inset 3px 0 0 var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.fach-head{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.fach-head .fh-no{font-family:var(--font-d);font-size:2.2rem;font-weight:700;line-height:1;min-width:46px;text-align:center;border-right:3px solid var(--brand);padding-right:12px}
+.fach-head b{display:block;font-family:var(--font-d);font-size:1.1rem}
+.fach-head small{color:var(--muted)}
+.fach-nav{display:flex;justify-content:space-between;margin:0 0 10px}
+.cbx{display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer}
+.cbx input{width:20px;height:20px}
+.dr-filter{margin:10px 0 8px}
+.dr-filter .chip svg{width:16px;height:16px}
+.dr-row2{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}
+.dr-row2 .dr-catsel{flex:1;min-width:0}
+.dr-row2 .chip{flex:none;padding:0 12px}
+.dr-row2 .chip svg{width:17px;height:17px}
+.ws-acts{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
+.qtyrow{display:flex;align-items:center;gap:14px}
+.qtyrow .inp{max-width:140px}
+.dcat{margin-bottom:6px}
+.dcat>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px}
+.dcat>summary::-webkit-details-marker{display:none}
+.dcat>summary .n{font-family:var(--font-d);color:var(--muted);margin-left:auto}
+.dcat>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 8px;transition:transform .15s}
+.dcat:not([open])>summary::after{transform:rotate(-45deg);margin-bottom:0}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 14px}
+.pcard{display:flex;flex-direction:column;padding:0;overflow:hidden;color:var(--text);min-width:0}
+.pcard:hover{border-color:var(--line-strong)}
+.pimg{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;background:var(--bg);border-bottom:1px solid var(--line);color:var(--muted)}
+.pimg img{width:100%;height:100%;object-fit:contain}
+.pimg svg{width:34%;height:34%;opacity:.5}
+.pcard .pt{padding:8px 10px 10px;min-width:0}
+.pcard b{display:block;font-family:var(--font-d);font-weight:600;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard small{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:.82rem}
+.pcard small svg{width:13px;height:13px}
+.sq{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--st,var(--muted));flex:none}
+.st-idee{--st:var(--muted)}.st-geplant{--st:var(--accent)}.st-gedruckt{--st:var(--ok)}
+.pcard.miss{opacity:.55}
+.dr-hero{padding:0;overflow:hidden;margin-bottom:12px}
+.pimg.big{max-height:360px;width:100%;border:0}
+.dr-seg{margin-top:4px}
+.dr-file .icon-btn{flex:none}
 </style>
 </head>
 <body>
@@ -617,9 +677,9 @@ body.fil-dragging #view{outline:2px dashed var(--accent);outline-offset:-6px}
                 laufen im Kalender zentral zusammen.
    Alles lokal in IndexedDB, Sync optional über privates GitHub-Repo.
    ===================================================================== */
-const APP_VERSION = '3.7.0';
-const COLL = ['years', 'fields', 'docs', 'atts', 'todos', 'exams', 'turnusTypes', 'turnusWeeks', 'turnusDays', 'events', 'notes', 'grades', 'filaments', 'filLog'];
-const S = { years: [], fields: [], docs: [], atts: [], todos: [], exams: [], turnusTypes: [], turnusWeeks: [], turnusDays: [], events: [], notes: [], grades: [], filaments: [], filLog: [] };
+const APP_VERSION = '3.8.0';
+const COLL = ['years', 'fields', 'docs', 'atts', 'todos', 'exams', 'turnusTypes', 'turnusWeeks', 'turnusDays', 'events', 'notes', 'grades', 'filaments', 'filLog', 'racks', 'parts', 'prints'];
+const S = { years: [], fields: [], docs: [], atts: [], todos: [], exams: [], turnusTypes: [], turnusWeeks: [], turnusDays: [], events: [], notes: [], grades: [], filaments: [], filLog: [], racks: [], parts: [], prints: [] };
 const COLORS = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#64748b'];
 const SPACES = { schule: { label: 'Schule', icon: 'book' }, alltag: { label: 'Alltag', icon: 'home' } };
 const FWORD = { schule: 'Lernfeld', alltag: 'Kategorie' };
@@ -676,6 +736,11 @@ const ICONS = {
   spool: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2"/><path d="M12 3h8.5"/>',
   scale: '<path d="M3 7h18"/><path d="M12 7v4"/><rect x="4.5" y="11" width="15" height="9" rx="2"/><circle cx="12" cy="15.5" r="2"/>',
   minus: '<path d="M5 12h14"/>',
+  tool: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.8 3.8z"/>',
+  chip: '<rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+  cube: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
@@ -726,7 +791,7 @@ function toast(msg, type = '', action) {
 let DB;
 function idbOpen() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open('schulvault', 6);
+    const r = indexedDB.open('schulvault', 7);
     r.onupgradeneeded = () => {
       const d = r.result;
       // guard mit contains(): so bekommen auch bereits installierte Geräte die neuen Speicherbereiche, ohne die alten anzufassen
@@ -780,6 +845,7 @@ function del(t, o) {
     live('todos').filter(x => x.docId === o.id).forEach(x => { x.lostDoc = o.id; x.docId = null; touch('todos', x); });
   }
   if (t === 'filaments') live('filLog').filter(l => l.filamentId === o.id).forEach(l => del('filLog', l));
+  if (t === 'prints') live('atts').filter(a => a.printId === o.id).forEach(a => del('atts', a));
   // Zuordnungen von Aufgaben/Arbeiten/Terminen merkt sich lostField/lostDoc, damit „Zurückholen“ sie wiederherstellt.
   // Dateien gelöschter Anhänge bleiben auf dem Gerät, bis sie aus dem Papierkorb fallen (purgeTrash)
 }
@@ -1410,13 +1476,16 @@ async function ensureBlob(a) {
    Cloud bzw. aus dem Verlauf des Daten-Repos (der Sync löscht Dateien gelöschter Anhänge dort sofort). */
 const TRASH_DAYS = 30;
 const TRASH_TYPES = [['years', 'Schuljahr', 'folder'], ['fields', '', 'folder'], ['docs', 'Unterlage', 'file'], ['atts', '', 'image'], ['todos', 'Aufgabe', 'check'],
-  ['exams', 'Arbeit', 'warn'], ['events', 'Termin', 'cal'], ['notes', 'Notiz', 'note'], ['grades', 'Note', 'list'], ['filaments', 'Spule', 'spool']];
+  ['exams', 'Arbeit', 'warn'], ['events', 'Termin', 'cal'], ['notes', 'Notiz', 'note'], ['grades', 'Note', 'list'], ['filaments', 'Spule', 'spool'], ['parts', 'Bauteil', 'chip'], ['racks', 'Regalteil', 'layers'], ['prints', '3D-Druck', 'cube']];
 const TRASH_PARENT = { atts: ['docs', 'docId'], docs: ['fields', 'fieldId'], grades: ['fields', 'fieldId'], fields: ['years', 'yearId'], filLog: ['filaments', 'filamentId'] };
 const anyById = (t, id) => id ? S[t].find(x => x.id === id) : null;
 const together = (a, b) => !!(a && b && a.deleted && b.deleted && Math.abs((a.updatedAt || 0) - (b.updatedAt || 0)) < 5000);
-const trashParent = (t, x) => TRASH_PARENT[t] ? anyById(TRASH_PARENT[t][0], x[TRASH_PARENT[t][1]]) : null;
+const trashPar = (t, x) => t === 'atts' && x && x.printId ? ['prints', 'printId'] : TRASH_PARENT[t];   // Anhänge gehören zu einer Unterlage oder einem 3D-Druck
+const trashParent = (t, x) => trashPar(t, x) ? anyById(trashPar(t, x)[0], x[trashPar(t, x)[1]]) : null;
 function trashTitle(t, x) {
-  if (t === 'years' || t === 'fields' || t === 'filaments') return x.name || '–';
+  if (t === 'years' || t === 'fields' || t === 'filaments' || t === 'racks' || t === 'prints') return x.name || '–';
+  if (t === 'parts') return `${partTitle(x)}${x.drawer != null ? ` (Schublade ${x.drawer})` : ''}`;
+  if (t === 'atts' && x.printId) { const pr = anyById('prints', x.printId); return (x.name || 'Datei') + (pr ? ` (${pr.name})` : ''); }
   if (t === 'docs') return x.title || 'Ohne Titel';
   if (t === 'atts') { const d = anyById('docs', x.docId); return (x.name || 'Datei') + (d ? ` (${d.title || 'Unterlage'})` : ''); }
   if (t === 'notes') return (x.text || '').split('\n')[0] || '(leer)';
@@ -1427,7 +1496,8 @@ function trashTree(t, x, acc = []) {   // mitgelöschte Unterelemente
   const kids = t === 'years' ? S.fields.filter(f => f.yearId === x.id).map(f => ['fields', f])
     : t === 'fields' ? [...S.docs.filter(d => d.fieldId === x.id).map(d => ['docs', d]), ...S.grades.filter(g => g.fieldId === x.id).map(g => ['grades', g])]
     : t === 'docs' ? S.atts.filter(a => a.docId === x.id).map(a => ['atts', a])
-    : t === 'filaments' ? S.filLog.filter(l => l.filamentId === x.id && !l.trashHide).map(l => ['filLog', l]) : [];
+    : t === 'filaments' ? S.filLog.filter(l => l.filamentId === x.id && !l.trashHide).map(l => ['filLog', l])
+    : t === 'prints' ? S.atts.filter(a => a.printId === x.id && !a.trashHide).map(a => ['atts', a]) : [];
   for (const [kt, k] of kids) if (together(k, x)) { acc.push([kt, k]); trashTree(kt, k, acc); }
   return acc;
 }
@@ -1459,8 +1529,8 @@ async function recoverFromHistory(a) {   // Datei aus dem Verlauf des Daten-Repo
 }
 async function restoreTrash(t, x) {
   const list = [[t, x], ...trashTree(t, x)];
-  for (let ct = t, cx = x; TRASH_PARENT[ct];) {   // gelöschte Eltern mit zurückholen, sonst hängt der Eintrag in der Luft
-    const [pt, key] = TRASH_PARENT[ct], p = anyById(pt, cx[key]);
+  for (let ct = t, cx = x; trashPar(ct, cx);) {   // gelöschte Eltern mit zurückholen, sonst hängt der Eintrag in der Luft
+    const [pt, key] = trashPar(ct, cx), p = anyById(pt, cx[key]);
     if (!p || !p.deleted) break;
     list.push([pt, p], ...trashTree(pt, p)); ct = pt; cx = p;   // Eltern so zurück, wie sie gelöscht wurden (mit ihren Unterelementen)
   }
@@ -1893,7 +1963,7 @@ function render(nav = false) {
   const [a, id] = (location.hash.slice(1) || '/').split('/').filter(Boolean);
   let v;
   try {
-    v = !a ? vDashboard() : a === 'inhalte' ? vInhalte() : a === 'y' ? vYear(id) : a === 'f' ? vField(id) : a === 'd' ? vDoc(id) : a === 'todo' ? vTodos() : a === 'notizen' ? vNotizen() : a === 'cal' ? vCal() : a === 'filament' ? vFilament() : a === 'fil' ? vFil(id) : a === 'search' ? vSearch() : a === 'papierkorb' ? vTrash() : a === 'teilen' ? vShare() : a === 'settings' ? vSettings() : vDashboard();
+    v = !a ? vDashboard() : a === 'inhalte' ? vInhalte() : a === 'y' ? vYear(id) : a === 'f' ? vField(id) : a === 'd' ? vDoc(id) : a === 'todo' ? vTodos() : a === 'notizen' ? vNotizen() : a === 'cal' ? vCal() : a === 'werkstatt' ? vWerkstatt() : a === 'filament' ? vFilament() : a === 'fil' ? vFil(id) : a === 'teile' ? vTeile() : a === 'fach' ? vFach(id) : a === 'druck' ? vDruck() : a === 'dr' ? vDr(id) : a === 'search' ? vSearch() : a === 'papierkorb' ? vTrash() : a === 'teilen' ? vShare() : a === 'settings' ? vSettings() : vDashboard();
   } catch (e) { console.error(e); v = { title: 'Fehler', body: `<div class="card empty"><p>${esc(e.message)}</p></div>` }; }
   if (!v) { location.replace('#/'); return; }
   $('#top').innerHTML = `${v.back ? `<button class="icon-btn" data-a="nav" data-to="${v.back}" aria-label="Zurück">${ic('back')}</button>` : ''}
@@ -1907,18 +1977,19 @@ const NAV_ITEMS = [
   ['/inhalte', 'folder', 'Inhalte', ['inhalte', 'y', 'f', 'd', 'todo']],
   ['/notizen', 'note', 'Notizen', ['notizen']],
   ['/cal', 'cal', 'Kalender', ['cal']],
-  ['/filament', 'spool', 'Filament', ['filament', 'fil']],
+  ['/werkstatt', 'tool', 'Werkstatt', ['werkstatt', 'filament', 'fil', 'teile', 'fach', 'druck', 'dr']],
   ['/search', 'search', 'Suche', ['search'], 'deskonly'],
   ['/settings', 'sliders', 'Optionen', ['settings', 'papierkorb']]
 ];
 function renderNav(a) {
   const over = todosOpen().filter(t => t.due && t.due <= today()).length, soon = examSoonCount() + eventSoonCount(), lowF = filLowCount();
   $('#nav').innerHTML = `<div class="brand"><img src="icon-192.png?v=tresor" alt="" width="36" height="36">LifeVault</div>` + NAV_ITEMS.map(([h, i, l, keys, cls]) =>
-    `<a href="#${h}" class="${keys.includes(a || '') ? 'on' : ''} ${cls || ''}">${ic(i)}<span>${l}</span>${h === '/filament' && lowF ? `<em class="badge" style="font-style:normal">${lowF}</em>` : ''}${h === '/' && over ? `<em class="badge" style="font-style:normal">${over}</em>` : ''}${h === '/cal' && soon ? `<em class="badge" style="font-style:normal">${soon}</em>` : ''}${h === '/settings' && SYNC.state === 'err' ? '<em class="dot"></em>' : ''}</a>`).join('');
+    `<a href="#${h}" class="${keys.includes(a || '') ? 'on' : ''} ${cls || ''}">${ic(i)}<span>${l}</span>${h === '/werkstatt' && lowF ? `<em class="badge" style="font-style:normal">${lowF}</em>` : ''}${h === '/' && over ? `<em class="badge" style="font-style:normal">${over}</em>` : ''}${h === '/cal' && soon ? `<em class="badge" style="font-style:normal">${soon}</em>` : ''}${h === '/settings' && SYNC.state === 'err' ? '<em class="dot"></em>' : ''}</a>`).join('');
 }
 function autoGrow(el) { const min = el.dataset.min !== undefined ? +el.dataset.min : 96; el.style.height = 'auto'; el.style.height = Math.max(min, el.scrollHeight + 2) + 'px'; }
 function afterRender() {
   $$('textarea.autogrow').forEach(autoGrow);
+  if (typeof hydrateFull === 'function') hydrateFull($('#view'));
   $$('#view img[data-thumb]').forEach(async img => {
     const a = byId('atts', img.dataset.thumb); if (!a) return;
     const u = await thumbURL(a); if (u) img.src = u;
@@ -2378,7 +2449,7 @@ function vShare() {
 /* ---------- Ansicht: Papierkorb ---------- */
 function trashKidsLabel(kids) {
   const n = k => kids.filter(([t, x]) => k(t, x)).length, parts = [];
-  const nf = n(t => t === 'fields'), nd = n(t => t === 'docs'), np = n((t, x) => t === 'atts' && x.role === 'photo'), na = n((t, x) => t === 'atts' && x.role !== 'photo'), ng = n(t => t === 'grades');
+  const nf = n(t => t === 'fields'), nd = n(t => t === 'docs'), np = n((t, x) => t === 'atts' && x.role === 'photo'), na = n((t, x) => t === 'atts' && x.role !== 'photo' && x.role !== 'thumb3d'), ng = n(t => t === 'grades');
   if (nf) parts.push(`${nf} ${nf === 1 ? 'Lernfeld' : 'Lernfelder'}`);
   if (nd) parts.push(`${nd} ${nd === 1 ? 'Unterlage' : 'Unterlagen'}`);
   if (np) parts.push(`${np} ${np === 1 ? 'Foto' : 'Fotos'}`);
@@ -2456,7 +2527,7 @@ function snippet(text, q) {
 const spTag = sp => `<span class="tag space-${sp}">${SPACES[sp].label}</span>`;
 function searchHTML(raw) {
   const q = raw.trim().toLowerCase();
-  if (q.length < 2) return `<p class="hint">Durchsucht Unterlagen (Titel, Notizen, Tags, Dateinamen, Beschriftungen), Lernfelder/Kategorien, Aufgaben, Notizen, Arbeiten, Termine und Filament – in Schule und Alltag.</p>`;
+  if (q.length < 2) return `<p class="hint">Durchsucht Unterlagen (Titel, Notizen, Tags, Dateinamen, Beschriftungen), Lernfelder/Kategorien, Aufgaben, Notizen, Arbeiten, Termine, Filament, Bauteile und 3D-Drucke – in Schule und Alltag.</p>`;
   let h = '';
   const docs = live('docs').filter(d => docHay(d).includes(q)).sort((a, b) => b.updatedAt - a.updatedAt);
   if (docs.length) h += `<div class="grp">Unterlagen · ${docs.length}</div><div class="card">${docs.map(d => {
@@ -2477,6 +2548,10 @@ function searchHTML(raw) {
   if (es.length) h += `<div class="grp">Arbeiten · ${es.length}</div><div class="card">${es.map(examRow).join('')}</div>`;
   const evs = live('events').filter(e => (e.title + ' ' + (e.note || '')).toLowerCase().includes(q));
   if (evs.length) h += `<div class="grp">Termine · ${evs.length}</div><div class="card">${evs.map(e => eventRow(e)).join('')}</div>`;
+  const pl = live('parts').filter(p => partMatches(p, q));
+  if (pl.length) h += `<div class="grp">Bauteile · ${pl.length}</div><div class="card">${pl.slice(0, 30).map(p => partRow(p, { where: true, go: true })).join('')}</div>`;
+  const dl = live('prints').filter(p => prMatches(p, q));
+  if (dl.length) h += `<div class="grp">3D-Druck · ${dl.length}</div><div class="pgrid">${dl.slice(0, 24).map(prCard).join('')}</div>`;
   const fl = live('filaments').filter(f => [f.name, f.brand, f.material, f.note].join(' ').toLowerCase().includes(q));
   if (fl.length) h += `<div class="grp">Filament · ${fl.length}</div><div class="card">${fl.map(f => `<a class="row" href="#/fil/${f.id}">${spoolSVG(f, 38)}<span class="grow"><b>${esc(f.name)}</b><small>${esc([f.material, f.brand, 'noch ' + fmtG(filRest(f))].filter(Boolean).join(' · '))}</small></span></a>`).join('')}</div>`;
   return h || `<div class="card empty">${ic('search')}<p>Keine Treffer für „${esc(raw.trim())}“.</p></div>`;
@@ -2866,7 +2941,7 @@ const CHG = {
 };
 const INP = {
   dq: el => { UI.dq = el.value; const f = byId('fields', UI.fid); if (f) $('#dlist').innerHTML = docListHTML(docsOfField(f.id)); },
-  q: el => { UI.q = el.value; $('#sres').innerHTML = searchHTML(UI.q); }
+  q: el => { UI.q = el.value; $('#sres').innerHTML = searchHTML(UI.q); if (typeof hydrateFull === 'function') hydrateFull($('#sres')); }
 };
 const SUB = {
   'share-save': async form => {
@@ -3511,7 +3586,7 @@ function filModal(id) {
         <div><label class="lbl">Warnen ab (g)</label><input class="inp" name="low" inputmode="decimal" value="${f ? filLowAt(f) : FIL_LOW}" autocomplete="off"></div>
         <div><label class="lbl">Durchmesser</label><select class="inp" name="dia">${['1.75', '2.85'].map(d => `<option value="${d}" ${String((f && f.dia) || '1.75') === d ? 'selected' : ''}>${d.replace('.', ',')} mm</option>`).join('')}</select></div>
         <div><label class="lbl">Preis</label><input class="inp" name="price" value="${esc(f ? f.price || '' : '')}" placeholder="z. B. 19,99 €" autocomplete="off"></div></div>
-      <label class="lbl">Shop-Link</label><input class="inp" name="shop" type="url" value="${esc(f ? f.shop || '' : '')}" placeholder="https://…" autocomplete="off">
+      <label class="lbl">Shop-Link</label><input class="inp" name="shop" type="text" inputmode="url" value="${esc(f ? f.shop || '' : '')}" placeholder="https://…" autocomplete="off">
       <label class="lbl">Notiz</label><textarea class="inp" name="note" style="min-height:64px" placeholder="z. B. Düse 210 °C, Bett 60 °C">\n${esc(f ? f.note || '' : '')}</textarea>
     </details>
     <div class="mact">${f ? `<button type="button" class="btn danger" data-del style="margin-right:auto" aria-label="Löschen">${ic('trash')}</button>` : ''}<button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">${f ? 'Speichern' : 'Anlegen'}</button></div></form>`,
@@ -3692,7 +3767,7 @@ function filDelete(f) {
 /* ---------- Ansichten ---------- */
 function vFilament() {
   const all = filsLive(), act = filsActive(), arch = all.filter(f => f.archived).sort((a, b) => cmp(a.name, b.name));
-  if (!all.length) return { title: 'Filament', body: `<div class="card empty">${ic('spool')}<p>Hier verwaltest du dein Filament. Lege deine Spulen an. Nach jedem Druck trägst du die Gramm aus dem Slicer ein, liest sie aus der G-Code-Datei oder wiegst die Spule – so weißt du immer, was noch da ist.</p><button class="btn primary" data-a="fil-new">${ic('plus')} Erste Spule anlegen</button></div>` };
+  if (!all.length) return { title: 'Werkstatt', body: wsTabs('filament') + `<div class="card empty">${ic('spool')}<p>Hier verwaltest du dein Filament. Lege deine Spulen an. Nach jedem Druck trägst du die Gramm aus dem Slicer ein, liest sie aus der G-Code-Datei oder wiegst die Spule – so weißt du immer, was noch da ist.</p><button class="btn primary" data-a="fil-new">${ic('plus')} Erste Spule anlegen</button></div>` };
   const mats = [...new Set(act.map(f => f.material).filter(Boolean))];
   if (UI.filMat && !mats.includes(UI.filMat)) UI.filMat = '';
   const shown = act.filter(f => !UI.filMat || f.material === UI.filMat);
@@ -3706,7 +3781,7 @@ function vFilament() {
   h += shown.length ? `<div class="spools">${shown.map(filCard).join('')}</div>` : `<p class="hint">Keine Spule ${UI.filMat ? 'mit diesem Material' : 'aktiv'}.</p>`;
   if (arch.length) h += `<details class="more fil-arch"><summary>${ic('layers')} Ausgeblendet (${arch.length})</summary><div class="spools">${arch.map(filCard).join('')}</div></details>`;
   h += '</section>';
-  return { title: 'Filament', body: h };
+  return { title: 'Werkstatt', body: wsTabs('filament') + h };
 }
 function filLogRow(l, newest) {
   const [icn, word] = FIL_KIND[l.kind] || FIL_KIND.fix, d = (+l.after || 0) - (+l.before || 0);
@@ -3769,6 +3844,632 @@ document.addEventListener('drop', e => {
   if (!filRoute() || !e.dataTransfer || !e.dataTransfer.files.length) return;
   e.preventDefault(); filFromFile(e.dataTransfer.files[0]);
 });
+/* =====================================================================
+   Oberfläche Teil 5: Werkstatt – Reiter, Bauteile mit Regal-Layout (racks, parts)
+   Schubladen sind fortlaufend nummeriert; ein Regalteil belegt die Nummern start … start + cols·rows − 1.
+   ===================================================================== */
+const WS_TABS = [['filament', 'spool', 'Filament'], ['teile', 'chip', 'Bauteile'], ['druck', 'cube', '3D-Druck']];
+function wsTabs(cur) {
+  try { localStorage.setItem('sv_ws_tab', cur); } catch (e) { /* egal */ }
+  return `<div class="tabs ws-tabs">${WS_TABS.map(([k, i, l]) => `<button data-a="nav" data-to="/${k}" class="${k === cur ? 'on' : ''}">${ic(i)}<span>${l}</span></button>`).join('')}</div>`;
+}
+function vWerkstatt() {
+  let t = ''; try { t = localStorage.getItem('sv_ws_tab') || ''; } catch (e) { /* egal */ }
+  return t === 'teile' ? vTeile() : t === 'druck' ? vDruck() : vFilament();
+}
+
+/* ---------- Bauteile: Arten, Werte ---------- */
+const PART_KINDS = [['Widerstand', 'Ω'], ['Kondensator', 'F'], ['Spule', 'H'], ['Diode', ''], ['LED', ''], ['Transistor', ''], ['MOSFET', ''], ['IC', ''],
+  ['Mikrocontroller', ''], ['Board/Modul', ''], ['Sensor', ''], ['Display', ''], ['Relais', ''], ['Spannungsregler', ''], ['Stecker/Buchse', ''],
+  ['Kabel', ''], ['Schalter/Taster', ''], ['Motor/Lüfter', ''], ['Mechanik', ''], ['Sonstiges', '']];
+const PART_UNIT = Object.fromEntries(PART_KINDS);
+const PART_PKGS = ['THT', 'SMD 0603', 'SMD 0805', 'SMD 1206', 'DIP-8', 'DIP-16', 'SOT-23', 'TO-92', 'TO-220', 'SOIC-8'];
+const SI_PRE = { p: 1e-12, n: 1e-9, u: 1e-6, 'µ': 1e-6, m: 1e-3, '': 1, k: 1e3, K: 1e3, M: 1e6, G: 1e9 };
+const UNIT_OF = { R: 'Ω', 'Ω': 'Ω', OHM: 'Ω', F: 'F', H: 'H', V: 'V', A: 'A', W: 'W', HZ: 'Hz', '': '' };
+/* „10k“, „4k7“, „4,7 kΩ“, „100nF“, „0.1µF“, „220R“, „1M“ → { v: Zahl, u: Einheit } (oder null, wenn es kein Wert ist) */
+function parseVal(s) {
+  const t = String(s || '').trim().replace(/\s+/g, '').replace(',', '.').replace(/ohm/i, 'Ω');
+  let m = t.match(/^(\d+)([pnuµmkKMGR])(\d+)(Ω|[a-zA-Z]*)$/);
+  if (m) {
+    const u = UNIT_OF[m[2] === 'R' ? 'R' : m[4].toUpperCase()]; if (u === undefined) return null;
+    return { v: parseFloat(m[1] + '.' + m[3]) * (m[2] === 'R' ? 1 : SI_PRE[m[2]]), u: m[2] === 'R' ? 'Ω' : u };
+  }
+  m = t.match(/^(\d*\.?\d+)([pnuµmkKMG]?)(Ω|[a-zA-Z]*)$/);
+  if (!m) return null;
+  const rest = m[3], u = UNIT_OF[rest.toUpperCase()] ?? UNIT_OF[rest];
+  if (u === undefined) return null;
+  return { v: parseFloat(m[1]) * SI_PRE[m[2]], u };
+}
+function fmtVal(pv) {
+  const v = pv.v, a = Math.abs(v); let p = '', d = 1;
+  for (const [k, f] of [['G', 1e9], ['M', 1e6], ['k', 1e3], ['', 1], ['m', 1e-3], ['µ', 1e-6], ['n', 1e-9], ['p', 1e-12]]) if (a >= f * 0.9999) { p = k; d = f; break; }
+  if (a && a < 1e-12) { p = 'p'; d = 1e-12; }
+  return `${(v / d).toLocaleString('de-DE', { maximumFractionDigits: 3 })} ${p}${pv.u}`.trim();
+}
+const partVal = p => { const pv = parseVal(p.value); if (!pv) return null; if (!pv.u) pv.u = PART_UNIT[p.kind] || ''; return pv; };
+const partTitle = p => { const pv = partVal(p); return pv && pv.u ? fmtVal(pv) : (p.value || p.kind || 'Bauteil'); };
+const partQty = p => `${p.approx ? 'ca. ' : ''}${(+p.qty || 0).toLocaleString('de-DE')}`;
+const partsLive = () => live('parts');
+const partsIn = n => partsLive().filter(p => p.drawer === n).sort((a, b) => cmp(a.kind || '', b.kind || '') || ((partVal(a) || { v: 0 }).v - (partVal(b) || { v: 0 }).v) || cmp(partTitle(a), partTitle(b)));
+function partMatches(p, q) {
+  const toks = String(q || '').toLowerCase().split(/\s+/).filter(Boolean); if (!toks.length) return false;
+  const hay = [p.kind, p.value, partTitle(p), p.pkg, p.note].join(' ').toLowerCase(), pv = partVal(p);
+  return toks.every(t => {
+    if (hay.includes(t)) return true;
+    const qv = parseVal(t); if (!qv || !pv) return false;
+    return Math.abs(qv.v - pv.v) <= Math.abs(pv.v) * 1e-6 + 1e-15 && (!qv.u || !pv.u || qv.u === pv.u);
+  });
+}
+
+/* ---------- Regal ---------- */
+const racksLive = () => live('racks').sort((a, b) => (+a.start || 0) - (+b.start || 0));
+const rackCount = r => Math.max(1, +r.cols || 1) * Math.max(1, +r.rows || 1);
+const rackEnd = r => (+r.start || 1) + rackCount(r) - 1;
+const rackOf = n => racksLive().find(r => n >= +r.start && n <= rackEnd(r));
+const nextDrawer = () => racksLive().reduce((m, r) => Math.max(m, rackEnd(r)), 0) + 1;
+function rackPos(r, n) {   // Schublade → Reihe/Spalte (1-basiert)
+  const i = n - r.start, c = +r.cols, rw = +r.rows;
+  return r.dir === 'col' ? { row: (i % rw) + 1, col: Math.floor(i / rw) + 1 } : { row: Math.floor(i / c) + 1, col: (i % c) + 1 };
+}
+function rackCells(r) {   // Nummern in Anzeige-Reihenfolge (zeilenweise von oben links)
+  const out = [];
+  for (let row = 0; row < r.rows; row++) for (let col = 0; col < r.cols; col++) out.push(+r.start + (r.dir === 'col' ? col * r.rows + row : row * r.cols + col));
+  return out;
+}
+const drawerLabel = n => { const r = rackOf(n); return (r && r.labels && r.labels[n]) || ''; };
+function fachTile(n, hits) {
+  const ps = partsIn(n), lab = drawerLabel(n), first = ps[0];
+  const txt = lab || (first ? partTitle(first) : '');
+  return `<button class="fach${ps.length ? '' : ' empty'}${hits && hits.has(n) ? ' hit' : ''}" data-a="nav" data-to="/fach/${n}" aria-label="Schublade ${n}${txt ? ': ' + esc(txt) : ''}">
+    <b>${n}</b><small>${esc(txt)}</small>${ps.length > 1 ? `<em>+${ps.length - 1}</em>` : ''}</button>`;
+}
+function rackHTML(r, hits) {
+  return `<div class="card rack"><div class="rack-h"><b>${esc(r.name || 'Regalteil')}</b><small>Schubladen ${r.start}–${rackEnd(r)}</small>
+      <button class="icon-btn" data-a="rack-edit" data-id="${r.id}" aria-label="Regalteil bearbeiten" title="Bearbeiten">${ic('edit')}</button></div>
+    <div class="rack-grid" style="--cols:${Math.max(1, +r.cols)}">${rackCells(r).map(n => fachTile(n, hits)).join('')}</div></div>`;
+}
+function partRow(p, opts = {}) {
+  return `<div class="row part-row${opts.hl ? ' hl' : ''}" data-a="${opts.go ? 'part-go' : 'part-edit'}" data-id="${p.id}">
+    <span class="grow"><b>${esc(partTitle(p))}</b><small>${esc([p.kind, p.pkg, p.note].filter(Boolean).join(' · '))}</small></span>
+    ${opts.where ? `<span class="fachno" title="Schublade">${p.drawer != null ? `Fach ${p.drawer}` : 'ohne Fach'}</span>` : ''}
+    ${opts.qtyBtns ? `<span class="qty"><button class="icon-btn" data-a="part-qty" data-id="${p.id}" data-d="-1" aria-label="Eins weniger">${ic('minus')}</button><b class="${(+p.qty || 0) <= 0 ? 'lowtxt' : ''}">${partQty(p)}</b><button class="icon-btn" data-a="part-qty" data-id="${p.id}" data-d="1" aria-label="Eins mehr">${ic('plus')}</button></span>`
+      : `<b class="qty-ro ${(+p.qty || 0) <= 0 ? 'lowtxt' : ''}">${partQty(p)}</b>`}
+  </div>`;
+}
+function teileResults(q) {
+  const res = partsLive().filter(p => partMatches(p, q)).sort((a, b) => ((a.drawer ?? 1e9) - (b.drawer ?? 1e9)) || cmp(partTitle(a), partTitle(b)));
+  if (!res.length) return `<p class="hint">Nichts gefunden für „${esc(q)}“.</p>`;
+  return `<div class="card">${res.map(p => partRow(p, { where: true, go: true })).join('')}</div>`;
+}
+function teileHits(q) { return new Set(partsLive().filter(p => p.drawer != null && partMatches(p, q)).map(p => p.drawer)); }
+function vTeile() {
+  const racks = racksLive(), parts = partsLive(), q = UI.teilQ || '';
+  let h = wsTabs('teile');
+  if (!racks.length && !parts.length) return { title: 'Werkstatt', body: h + `<div class="card empty">${ic('chip')}<p>Hier liegt dein Bauteile-Schrank. Lege zuerst ein Regalteil an (z. B. 4 Schubladen nebeneinander, 3 übereinander). Die Schubladen werden fortlaufend nummeriert – genau wie an deinem Regal.</p><button class="btn primary" data-a="rack-new">${ic('plus')} Erstes Regalteil anlegen</button></div>` };
+  const total = parts.reduce((n, p) => n + (+p.qty || 0), 0);
+  h += `<input class="inp" id="teilq" data-a-input="teilq" value="${esc(q)}" placeholder="Bauteil suchen, z. B. 10k, ESP32, MOSFET …" aria-label="Bauteil suchen" autocomplete="off">
+    <div id="teilres">${q ? teileResults(q) : ''}</div>
+    <div class="fil-sum" style="margin-top:10px"><span><b>${parts.length}</b> Bauteile</span><span><b>${total.toLocaleString('de-DE')}</b> Stück</span><span><b>${racks.reduce((n, r) => n + rackCount(r), 0)}</b> Schubladen</span></div>
+    <div class="ws-acts"><button class="btn small primary" data-a="part-new">${ic('plus')} Bauteil</button><button class="btn small" data-a="parts-copy">${ic('copy')} Bestand für Claude</button></div>`;
+  const hits = q ? teileHits(q) : null;
+  h += `<section style="margin-top:14px"><div class="sec-h"><h2>Regal</h2><button class="btn small" data-a="rack-new">${ic('plus')} Regalteil</button></div><div id="racks">${racks.map(r => rackHTML(r, hits)).join('')}</div></section>`;
+  const orphanN = [...new Set(parts.filter(p => p.drawer != null && !rackOf(p.drawer)).map(p => p.drawer))].sort((a, b) => a - b);
+  if (orphanN.length) h += `<section><div class="sec-h kc" style="--k:var(--orange)"><h2>Schubladen ohne Regalteil</h2></div><p class="hint">Diese Nummern gehören zu keinem Regalteil (mehr). Die Teile sind noch da – lege das Regalteil wieder an oder verschiebe sie.</p><div class="rack-grid" style="--cols:6">${orphanN.map(n => fachTile(n, hits)).join('')}</div></section>`;
+  const loose = parts.filter(p => p.drawer == null);
+  if (loose.length) h += `<section><div class="sec-h"><h2>Ohne Schublade</h2></div><div class="card">${loose.map(p => partRow(p)).join('')}</div></section>`;
+  return { title: 'Werkstatt', body: h };
+}
+function vFach(nStr) {
+  const n = parseInt(nStr, 10); if (!(n > 0)) return null;
+  const r = rackOf(n), ps = partsIn(n), lab = drawerLabel(n), pos = r ? rackPos(r, n) : null;
+  const all = [...new Set([...racksLive().flatMap(x => rackCells(x)), ...partsLive().map(p => p.drawer).filter(x => x != null)])].sort((a, b) => a - b);
+  const i = all.indexOf(n), prev = i > 0 ? all[i - 1] : null, next = i >= 0 && i < all.length - 1 ? all[i + 1] : null;
+  const hl = UI.partHl; UI.partHl = null;
+  let h = `<div class="fach-head card pad"><div class="fh-no">${n}</div><div class="grow"><b>${esc(lab || (ps.length ? `${ps.length} ${ps.length === 1 ? 'Bauteil' : 'Bauteile'}` : 'Leer'))}</b>
+      <small>${r ? `${esc(r.name || 'Regalteil')} · Reihe ${pos.row}, Spalte ${pos.col}` : 'Gehört zu keinem Regalteil'}</small></div>
+      <button class="icon-btn" data-a="fach-label" data-n="${n}" aria-label="Schublade benennen" title="Schublade benennen">${ic('edit')}</button></div>
+    <div class="fach-nav">${prev != null ? `<button class="btn small" data-a="nav" data-to="/fach/${prev}">${ic('chevl')} ${prev}</button>` : '<span></span>'}${next != null ? `<button class="btn small" data-a="nav" data-to="/fach/${next}">${next} ${ic('chevr')}</button>` : ''}</div>`;
+  h += ps.length ? `<div class="card">${ps.map(p => partRow(p, { qtyBtns: true, hl: p.id === hl })).join('')}</div>` : '<p class="hint">Noch nichts drin.</p>';
+  h += `<div class="fil-acts" style="margin-top:12px"><button class="btn primary" data-a="part-new" data-n="${n}">${ic('plus')} Bauteil in Schublade ${n}</button></div>`;
+  return { title: `Schublade ${n}`, back: '/teile', body: h };
+}
+
+/* ---------- Dialoge ---------- */
+function rackModal(id) {
+  const r = id ? byId('racks', id) : null;
+  const start = r ? +r.start : nextDrawer();
+  return askModal(`<h3>${r ? 'Regalteil bearbeiten' : 'Neues Regalteil'}</h3><form>
+    <label class="lbl">Name</label><input class="inp" name="name" value="${esc(r ? r.name : `Regal ${racksLive().length + 1}`)}" autocomplete="off">
+    <div class="two"><div><label class="lbl">Schubladen nebeneinander</label><input class="inp" name="cols" type="number" min="1" max="20" inputmode="numeric" value="${r ? r.cols : 4}"></div>
+      <div><label class="lbl">Schubladen übereinander</label><input class="inp" name="rows" type="number" min="1" max="30" inputmode="numeric" value="${r ? r.rows : 3}"></div></div>
+    <p class="fil-after" data-res></p>
+    <details class="more"><summary>${ic('sliders')} Mehr</summary>
+      <div class="two"><div><label class="lbl">Erste Nummer</label><input class="inp" name="start" type="number" min="1" inputmode="numeric" value="${start}"></div>
+        <div><label class="lbl">Nummerierung</label><select class="inp" name="dir"><option value="row" ${!r || r.dir !== 'col' ? 'selected' : ''}>Zeilenweise →</option><option value="col" ${r && r.dir === 'col' ? 'selected' : ''}>Spaltenweise ↓</option></select></div></div>
+    </details>
+    <div class="mact">${r ? `<button type="button" class="btn danger" data-del style="margin-right:auto" aria-label="Löschen">${ic('trash')}</button>` : ''}<button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">${r ? 'Speichern' : 'Anlegen'}</button></div></form>`,
+  (m, done) => {
+    const F = $('form', m), res = $('[data-res]', m);
+    const vals = () => ({ cols: Math.max(1, Math.min(20, parseInt(F.cols.value, 10) || 1)), rows: Math.max(1, Math.min(30, parseInt(F.rows.value, 10) || 1)), start: Math.max(1, parseInt(F.start.value, 10) || 1), dir: F.dir.value });
+    const clash = v => racksLive().find(o => o !== r && v.start <= rackEnd(o) && v.start + v.cols * v.rows - 1 >= +o.start);
+    const upd = () => { const v = vals(), c = clash(v); res.innerHTML = c ? `Überschneidet sich mit „${esc(c.name)}“ (Schubladen ${c.start}–${rackEnd(c)}).` : `${v.cols * v.rows} Schubladen: <b>${v.start}–${v.start + v.cols * v.rows - 1}</b>`; res.classList.toggle('warn', !!c); };
+    [F.cols, F.rows, F.start].forEach(x => x.oninput = upd); upd();
+    if (r) $('[data-del]', m).onclick = async () => {
+      done(null);
+      const n = partsLive().filter(p => p.drawer >= +r.start && p.drawer <= rackEnd(r)).length;
+      if (await confirmModal({ title: `„${r.name}“ löschen?`, text: n ? `Die ${n} Bauteile darin bleiben erhalten und erscheinen unter „Schubladen ohne Regalteil“.` : 'Das Regalteil kommt in den Papierkorb.' })) { del('racks', r); render(); }
+    };
+    F.onsubmit = ev => {
+      ev.preventDefault();
+      const v = vals(); if (clash(v)) { F.start.focus(); return; }
+      const name = F.name.value.trim() || 'Regalteil';
+      if (r) { Object.assign(r, { name, ...v }); touch('racks', r); } else add('racks', { name, ...v, labels: {} });
+      done(true); render();
+    };
+  });
+}
+function drawerOptions(sel) {
+  const racks = racksLive(), used = new Set(partsLive().map(p => p.drawer).filter(x => x != null));
+  let o = `<option value="" ${sel == null ? 'selected' : ''}>– ohne Schublade –</option>`;
+  for (const r of racks) o += `<optgroup label="${esc(r.name || 'Regalteil')}">${rackCells(r).sort((a, b) => a - b).map(n => { const l = drawerLabel(n) || (partsIn(n)[0] ? partTitle(partsIn(n)[0]) : ''); return `<option value="${n}" ${n === sel ? 'selected' : ''}>${n}${l ? ' · ' + esc(l) : used.has(n) ? '' : ' (leer)'}</option>`; }).join('')}</optgroup>`;
+  const orphan = [...used].filter(n => !rackOf(n)).sort((a, b) => a - b);
+  if (orphan.length) o += `<optgroup label="Ohne Regalteil">${orphan.map(n => `<option value="${n}" ${n === sel ? 'selected' : ''}>${n}</option>`).join('')}</optgroup>`;
+  return o;
+}
+function partModal(id, preset = {}) {
+  const p = id ? byId('parts', id) : null;
+  const kind = p ? p.kind : (preset.kind || UI.lastKind || 'Widerstand'), drawer = p ? p.drawer : (preset.drawer ?? null);
+  const ph = k => k === 'Widerstand' ? 'z. B. 10k oder 4k7' : k === 'Kondensator' ? 'z. B. 100n oder 10µF' : k === 'Spule' ? 'z. B. 10µH' : 'z. B. ESP32 DevKit V1, IRLZ44N';
+  return askModal(`<h3>${p ? 'Bauteil bearbeiten' : 'Neues Bauteil'}</h3><form>
+    <div class="two"><div><label class="lbl">Art</label><select class="inp" name="kind">${PART_KINDS.map(([k]) => `<option ${k === kind ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+      <div><label class="lbl">Schublade</label><select class="inp" name="drawer">${drawerOptions(drawer)}</select></div></div>
+    <label class="lbl">Wert / Typ</label><input class="inp" name="value" value="${esc(p ? p.value || '' : '')}" placeholder="${ph(kind)}" autocomplete="off"><p class="hint" data-val style="margin-top:4px"></p>
+    <label class="lbl">Stück</label><div class="qtyrow"><input class="inp" name="qty" type="number" min="0" inputmode="numeric" value="${p ? +p.qty || 0 : (preset.qty ?? 1)}"><label class="cbx"><input type="checkbox" name="approx" ${p && p.approx ? 'checked' : ''}> ungefähr (ca.)</label></div>
+    <details class="more"${p && (p.pkg || p.note || p.link) ? ' open' : ''}><summary>${ic('sliders')} Mehr</summary>
+      <label class="lbl">Bauform</label><input class="inp" name="pkg" list="pkg-list" value="${esc(p ? p.pkg || '' : '')}" placeholder="z. B. THT, SMD 0805" autocomplete="off"><datalist id="pkg-list">${PART_PKGS.map(x => `<option value="${x}">`).join('')}</datalist>
+      <label class="lbl">Notiz</label><input class="inp" name="note" value="${esc(p ? p.note || '' : '')}" placeholder="z. B. 1/4 W, 5 %" autocomplete="off">
+      <label class="lbl">Link (Datenblatt / Shop)</label><input class="inp" name="link" type="text" inputmode="url" value="${esc(p ? p.link || '' : '')}" placeholder="https://…" autocomplete="off">
+    </details>
+    <div class="mact">${p ? `<button type="button" class="btn danger" data-del style="margin-right:auto" aria-label="Löschen">${ic('trash')}</button>` : `<button type="button" class="btn ghost" data-more style="margin-right:auto">Speichern + nächstes</button>`}<button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">${p ? 'Speichern' : 'Anlegen'}</button></div></form>`,
+  (m, done) => {
+    const F = $('form', m), vh = $('[data-val]', m);
+    const upd = () => { const pv = partVal({ kind: F.kind.value, value: F.value.value }); vh.textContent = pv && pv.u ? '= ' + fmtVal(pv) : ''; F.value.placeholder = ph(F.kind.value); };
+    F.kind.onchange = upd; F.value.oninput = upd; upd();
+    if (p) $('[data-del]', m).onclick = () => { done(null); del('parts', p); render(); toast(`„${partTitle(p)}“ gelöscht`, '', { label: 'Rückgängig', fn: () => restoreTrash('parts', p).then(() => render()) }); };
+    const save = async again => {
+      const value = F.value.value.trim(); if (!value && F.kind.value !== 'Sonstiges') { F.value.focus(); return; }
+      const props = { kind: F.kind.value, value, drawer: F.drawer.value === '' ? null : parseInt(F.drawer.value, 10), qty: Math.max(0, parseInt(F.qty.value, 10) || 0), approx: F.approx.checked, pkg: F.pkg.value.trim(), note: F.note.value.trim(), link: F.link.value.trim() };
+      UI.lastKind = props.kind;
+      if (p) { Object.assign(p, props); touch('parts', p); done(true); render(); return; }
+      // gleiches Teil in derselben Schublade → Menge dazuzählen statt doppelt anlegen
+      const pv = partVal(props), same = partsLive().find(x => x.drawer === props.drawer && x.kind === props.kind && (x.pkg || '') === props.pkg
+        && (pv && partVal(x) ? Math.abs(partVal(x).v - pv.v) <= Math.abs(pv.v) * 1e-6 + 1e-15 : (x.value || '').toLowerCase() === value.toLowerCase()));
+      if (same) { same.qty = (+same.qty || 0) + props.qty; same.approx = same.approx || props.approx; touch('parts', same); toast(`Zu „${partTitle(same)}“ dazugezählt: jetzt ${partQty(same)}`); }
+      else add('parts', props);
+      done(true); render();
+      if (again) setTimeout(() => partModal(null, { drawer: props.drawer, kind: props.kind }), 60);
+    };
+    if (!p) $('[data-more]', m).onclick = () => save(true);
+    F.onsubmit = ev => { ev.preventDefault(); save(false); };
+    setTimeout(() => F.value.focus(), 30);
+  });
+}
+function fachLabelModal(n) {
+  const r = rackOf(n); if (!r) { toast('Diese Schublade gehört zu keinem Regalteil', 'err'); return; }
+  return askModal(`<h3>Schublade ${n} benennen</h3><form><input class="inp" name="l" value="${esc(drawerLabel(n))}" placeholder="z. B. Widerstände klein" autocomplete="off">
+    <p class="hint">Ohne Namen zeigt das Regal das erste Bauteil darin.</p>
+    <div class="mact"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">Speichern</button></div></form>`,
+  (m, done) => {
+    const F = $('form', m);
+    F.onsubmit = ev => { ev.preventDefault(); const l = F.l.value.trim(); r.labels = { ...(r.labels || {}) }; if (l) r.labels[n] = l; else delete r.labels[n]; touch('racks', r); done(true); render(); };
+    setTimeout(() => F.l.focus(), 30);
+  });
+}
+
+/* ---------- Bestand für Claude ---------- */
+function stockText() {
+  const parts = partsLive().slice().sort((a, b) => ((a.drawer ?? 1e9) - (b.drawer ?? 1e9)) || cmp(a.kind || '', b.kind || '') || cmp(partTitle(a), partTitle(b)));
+  const L = [`LifeVault – Bauteile-Bestand (Stand ${new Date().toLocaleDateString('de-DE')})`, 'Schublade | Art | Teil | Bauform | Menge | Notiz'];
+  for (const p of parts) L.push([p.drawer != null ? p.drawer + (drawerLabel(p.drawer) ? ` (${drawerLabel(p.drawer)})` : '') : '–', p.kind || '', partTitle(p), p.pkg || '', partQty(p), p.note || ''].join(' | '));
+  if (!parts.length) L.push('(noch keine Bauteile eingetragen)');
+  const fil = filsActive();
+  if (fil.length) { L.push('', 'Filament: Spule | Material | Marke | noch da'); for (const f of fil) L.push([f.name, f.material || '', f.brand || '', fmtG(filRest(f))].join(' | ')); }
+  return L.join('\n');
+}
+async function copyStock() {
+  const t = stockText();
+  try { await navigator.clipboard.writeText(t); toast('Bestand kopiert – jetzt im Chat mit Claude einfügen'); }
+  catch (e) {
+    askModal(`<h3>Bestand für Claude</h3><p class="hint" style="margin-top:0">Alles markieren, kopieren und im Chat einfügen.</p><textarea class="inp" readonly style="min-height:240px;font-size:.85rem">${esc(t)}</textarea>
+      <div class="mact"><button type="button" class="btn primary" data-close>Fertig</button></div>`, m => { const ta = $('textarea', m); setTimeout(() => { ta.focus(); ta.select(); }, 30); });
+  }
+}
+
+Object.assign(ACT, {
+  'rack-new': () => rackModal(),
+  'rack-edit': el => rackModal(el.dataset.id),
+  'part-new': el => partModal(null, { drawer: el.dataset.n ? parseInt(el.dataset.n, 10) : (/^#\/fach\/\d+/.test(location.hash) ? parseInt(location.hash.split('/')[2], 10) : null) }),
+  'part-edit': el => partModal(el.dataset.id),
+  'part-go': el => { const p = byId('parts', el.dataset.id); if (!p) return; if (p.drawer == null) { partModal(p.id); return; } UI.partHl = p.id; go('/fach/' + p.drawer); },
+  'part-qty': el => { const p = byId('parts', el.dataset.id); if (!p) return; p.qty = Math.max(0, (+p.qty || 0) + (+el.dataset.d || 0)); touch('parts', p); render(); },
+  'parts-copy': () => copyStock(),
+  'fach-label': el => fachLabelModal(parseInt(el.dataset.n, 10))
+});
+INP.teilq = el => {
+  UI.teilQ = el.value;
+  const q = el.value.trim(), box = $('#teilres'); if (box) box.innerHTML = q ? teileResults(q) : '';
+  const hits = q ? teileHits(q) : new Set();
+  $$('#racks .fach, .rack-grid .fach').forEach(b => { const n = parseInt((b.dataset.to || '').split('/')[2], 10); b.classList.toggle('hit', hits.has(n)); });
+};
+/* =====================================================================
+   Oberfläche Teil 6: 3D-Druck – Druckdateien geordnet wie auf dem Stick (Kategorie → Ideen / Gedruckt)
+   Daten: prints. Vorschaubild (role 'thumb3d'), in LifeVault gespeicherte Dateien ('file3d') und Fotos vom Druck
+   ('photo') sind atts mit printId statt docId – so laufen Sync, Sicherung und Papierkorb über den bekannten Weg.
+   ===================================================================== */
+const DR_STATUS = [['idee', 'Idee'], ['geplant', 'Geplant'], ['gedruckt', 'Gedruckt']];
+const DR_LABEL = Object.fromEntries(DR_STATUS);
+const DR_EXT = /\.(3mf|stl|gcode|gco|bgcode|obj|step|stp)$/i;
+const DR_ROOT_KEY = 'druckRoot';
+const printsLive = () => live('prints');
+const prAtts = (id, role) => live('atts').filter(a => a.printId === id && a.role === role).sort((a, b) => (a.order || 0) - (b.order || 0));
+const prThumb = pr => (pr.thumbId && byId('atts', pr.thumbId)) || null;
+const prStored = (pr, path) => prAtts(pr.id, 'file3d').find(a => a.path === path) || null;
+const prettyName = n => n.replace(/\.gcode\.3mf$/i, '').replace(DR_EXT, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+const drStatusOf = seg => { const l = (seg || '').toLowerCase(); return /^gedruckt/.test(l) ? 'gedruckt' : /^ideen?$/.test(l) ? 'idee' : 'geplant'; };
+const drCats = () => [...new Set(printsLive().map(p => p.cat || 'Ohne Kategorie'))].sort(cmp);
+const decodeXml = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+const fileRank = n => /\.3mf$/i.test(n) ? 0 : /\.(gcode|gco|bgcode)$/i.test(n) ? 1 : /\.stl$/i.test(n) ? 2 : 3;
+function prMatches(p, q) {
+  const toks = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = [p.name, p.cat, p.note, p.material, p.designer, p.source, DR_LABEL[p.status], (p.files || []).map(f => f.name).join(' ')].join(' ').toLowerCase();
+  return toks.every(t => hay.includes(t));
+}
+
+/* ---------- Vorschaubilder ---------- */
+async function imgToThumbBlob(blob, max = 320) {   // Hintergrund bleibt durchsichtig (WebP), passt zum Dunkelmodus
+  const bmp = await createImageBitmap(blob), sc = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * sc)); c.height = Math.max(1, Math.round(bmp.height * sc));
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); if (bmp.close) bmp.close();
+  return (await new Promise(r => c.toBlob(r, 'image/webp', .86))) || (await new Promise(r => c.toBlob(r, 'image/png')));
+}
+function gcodeThumb(txt) {   // Slicer legen Vorschaubilder als Base64-Kommentar in den G-Code
+  const re = /;\s*thumbnail(?:_(PNG|JPG))?\s+begin\s+(\d+)x(\d+)\s+\d+\s*\r?\n([\s\S]*?);\s*thumbnail(?:_\w+)?\s+end/gi;
+  let best = null, m;
+  while ((m = re.exec(txt))) if (!best || +m[2] > best.w) best = { w: +m[2], jpg: (m[1] || '').toUpperCase() === 'JPG', b64: m[4].replace(/^;[ \t]?/gm, '').replace(/\s+/g, '') };
+  if (!best) return null;
+  try { const bin = atob(best.b64); return new Blob([Uint8Array.from(bin, c => c.charCodeAt(0))], { type: best.jpg ? 'image/jpeg' : 'image/png' }); } catch (e) { return null; }
+}
+async function stlThumb(file, size = 320) {   // STL hat kein Vorschaubild → einfache Ansicht schräg von vorne oben zeichnen
+  if (file.size > 80e6) return null;
+  const buf = await file.arrayBuffer(), dv = new DataView(buf);
+  const nBin = buf.byteLength >= 84 ? dv.getUint32(80, true) : 0;
+  let P;
+  if (nBin > 0 && buf.byteLength === 84 + nBin * 50) {
+    const step = Math.max(1, Math.ceil(nBin / 150000)), n = Math.floor(nBin / step); P = new Float32Array(n * 9);
+    for (let i = 0, k = 0; i < n; i++) { const o = 84 + i * step * 50 + 12; for (let j = 0; j < 9; j++) P[k++] = dv.getFloat32(o + j * 4, true); }
+  } else {
+    const txt = new TextDecoder().decode(buf); if (!/^\s*solid/i.test(txt)) return null;
+    const vs = [], re = /vertex\s+(\S+)\s+(\S+)\s+(\S+)/g; let m;
+    while ((m = re.exec(txt))) vs.push(+m[1], +m[2], +m[3]);
+    P = Float32Array.from(vs.slice(0, vs.length - vs.length % 9));
+  }
+  const n = P.length / 9; if (!n) return null;
+  const az = -Math.PI / 4, el = Math.PI / 5.5, ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+  const S = new Float32Array(P.length);   // Bildschirm-x, Bildschirm-y (nach oben), Tiefe
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < P.length; i += 3) {
+    const x = P[i], y = P[i + 1], z = P[i + 2], rx = x * ca - y * sa, ry = x * sa + y * ca;
+    const sx = rx, sy = z * ce - ry * se, d = ry * ce + z * se;
+    S[i] = sx; S[i + 1] = sy; S[i + 2] = d;
+    if (sx < x0) x0 = sx; if (sx > x1) x1 = sx; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy;
+  }
+  const pad = size * 0.08, sc = (size - 2 * pad) / Math.max(x1 - x0, y1 - y0, 1e-6), ox = (size - (x1 - x0) * sc) / 2, oy = (size - (y1 - y0) * sc) / 2;
+  const order = new Uint32Array(n), depth = new Float32Array(n);
+  for (let t = 0; t < n; t++) { order[t] = t; const o = t * 9; depth[t] = S[o + 2] + S[o + 5] + S[o + 8]; }
+  order.sort((a, b) => depth[b] - depth[a]);   // hinten zuerst
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
+  const L = [-0.35, 0.55, -0.76];   // Licht von vorne oben links
+  for (const t of order) {
+    const o = t * 9;
+    const ax = S[o + 3] - S[o], ay = S[o + 4] - S[o + 1], az2 = S[o + 5] - S[o + 2], bx = S[o + 6] - S[o], by = S[o + 7] - S[o + 1], bz = S[o + 8] - S[o + 2];
+    let nx = ay * bz - az2 * by, ny = az2 * bx - ax * bz, nz = ax * by - ay * bx; const ln = Math.hypot(nx, ny, nz) || 1; nx /= ln; ny /= ln; nz /= ln;
+    const lam = Math.abs(nx * L[0] + ny * L[1] + nz * L[2]), v = Math.round(70 + 170 * lam);
+    g.fillStyle = g.strokeStyle = `rgb(${v},${v + 4},${Math.min(255, v + 10)})`;
+    g.beginPath();
+    g.moveTo(ox + (S[o] - x0) * sc, size - oy - (S[o + 1] - y0) * sc);
+    g.lineTo(ox + (S[o + 3] - x0) * sc, size - oy - (S[o + 4] - y0) * sc);
+    g.lineTo(ox + (S[o + 6] - x0) * sc, size - oy - (S[o + 7] - y0) * sc);
+    g.closePath(); g.fill(); g.lineWidth = .6; g.stroke();
+  }
+  return (await new Promise(r => c.toBlob(r, 'image/webp', .86))) || (await new Promise(r => c.toBlob(r, 'image/png')));
+}
+async function threemfInfo(file) {
+  const z = await zipRead(file), out = { thumb: null, designer: '' };
+  const pick = re => z.names.find(n => re.test(n));
+  const tn = pick(/^Metadata\/plate_1\.png$/i) || pick(/^Metadata\/thumbnail\.png$/i) || pick(/^Metadata\/plate_\d+\.png$/i) || pick(/^Metadata\/.*\.png$/i) || pick(/thumbnail.*\.png$/i);
+  if (tn) out.thumb = await z.get(tn);
+  const mn = pick(/^3D\/3dmodel\.model$/i);
+  if (mn) { const head = await (await z.get(mn)).slice(0, 80000).text(); const m = head.match(/<metadata name="Designer"[^>]*>([^<]*)<\/metadata>/i); if (m) out.designer = decodeXml(m[1]).trim(); }
+  return out;
+}
+async function drFileInfo(file) {   // Vorschaubild, Druckzeit, Material, Gewicht aus einer Druckdatei
+  const info = { thumb: null, designer: '', time: '', material: '', weight: null };
+  const n = file.name || '';
+  try { if (/\.3mf$/i.test(n)) Object.assign(info, await threemfInfo(file)); } catch (e) { /* keine gültige 3MF */ }
+  try {
+    if (/\.(3mf|gcode|gco)$/i.test(n)) {
+      const s = await readSliceFile(file); info.time = s.time || ''; info.material = s.type || ''; info.weight = s.grams;
+      if (!info.thumb && /\.(gcode|gco)$/i.test(n)) info.thumb = gcodeThumb(await sliceText(file));
+    }
+  } catch (e) { /* egal */ }
+  try {
+    if (info.thumb) info.thumb = await imgToThumbBlob(info.thumb);
+    else if (/\.stl$/i.test(n)) info.thumb = await stlThumb(file);
+  } catch (e) { info.thumb = null; }
+  return info;
+}
+async function prSetThumb(pr, blob) {
+  const old = prThumb(pr), rev = newRev();
+  const a = add('atts', { printId: pr.id, role: 'thumb3d', name: 'Vorschau.webp', mime: blob.type || 'image/webp', size: blob.size, order: 0, caption: '', rev });
+  await putBlob(a.id, blob, rev);
+  pr.thumbId = a.id; touch('prints', pr);
+  if (old) { old.trashHide = true; del('atts', old); }
+}
+async function prApplyInfo(pr, file) {
+  const info = await drFileInfo(file);
+  if (info.thumb) await prSetThumb(pr, info.thumb);
+  if (info.time) pr.time = info.time;
+  if (info.material) pr.material = info.material;
+  if (info.weight != null) pr.weight = Math.round(info.weight * 10) / 10;
+  if (info.designer && !pr.designer) pr.designer = info.designer;
+  touch('prints', pr);
+}
+
+/* ---------- Stick-Ordner einlesen (nur PC: Chrome/Edge) ---------- */
+async function drRoot(ask) {
+  let h = null; try { h = await idbGet('meta', DR_ROOT_KEY); } catch (e) { /* egal */ }
+  if (!h || !h.queryPermission) return null;
+  try { let p = await h.queryPermission({ mode: 'read' }); if (p !== 'granted' && ask) p = await h.requestPermission({ mode: 'read' }); return p === 'granted' ? h : null; } catch (e) { return null; }
+}
+async function drFileByPath(root, path) {
+  const segs = path.split('/'); let d = root;
+  for (const s of segs.slice(0, -1)) d = await d.getDirectoryHandle(s);
+  return (await d.getFileHandle(segs[segs.length - 1])).getFile();
+}
+async function drScan(root, prog) {
+  const found = [];
+  async function walk(dir, segs) {
+    for await (const [name, h] of dir.entries()) {
+      if (name.startsWith('.') || name.startsWith('~$') || found.length > 5000) continue;
+      if (h.kind === 'directory') await walk(h, [...segs, name]);
+      else if (DR_EXT.test(name)) found.push({ segs, name, h });
+    }
+  }
+  prog('Suche Dateien …'); await walk(root, []);
+  // Gruppieren: Kategorie = erster Ordner; „Ideen“/„Gedruckt“/„Geplant“ = Status; ein Ordner darunter = ein Projekt mit mehreren Dateien
+  const groups = new Map();
+  for (const f of found) {
+    const cat = f.segs[0] || 'Ohne Kategorie';
+    const si = f.segs.findIndex((s, i) => i > 0 && /^(gedruckt|ideen?|geplant)/i.test(s));
+    const status = si > 0 ? drStatusOf(f.segs[si]) : 'geplant', base = si > 0 ? si + 1 : 1;
+    const proj = f.segs.length > base ? f.segs[base] : null;
+    const key = proj ? f.segs.slice(0, base + 1).join('/') : [...f.segs, f.name].join('/');
+    if (!groups.has(key)) groups.set(key, { key, cat, status, name: proj ? prettyName(proj) : prettyName(f.name), folder: (proj ? f.segs.slice(0, base + 1) : f.segs).join('/'), files: [] });
+    groups.get(key).files.push(f);
+  }
+  const byKey = new Map(printsLive().filter(p => p.key).map(p => [p.key, p]));
+  const gone = new Set(S.prints.filter(p => p.deleted && p.key).map(p => p.key));   // gelöschte nicht wieder anlegen
+  const orphans = printsLive().filter(p => p.key && !groups.has(p.key));            // nicht mehr am alten Platz → evtl. verschoben
+  const fset = list => list.map(f => f.name).sort().join('|');
+  let added = 0, updated = 0, i = 0;
+  for (const g of groups.values()) {
+    prog(`Lese ${++i} von ${groups.size} …`);
+    if (!byKey.has(g.key) && gone.has(g.key)) continue;
+    const files = [];
+    for (const f of g.files) { try { const file = await f.h.getFile(); files.push({ name: f.name, path: [...f.segs, f.name].join('/'), size: file.size, mtime: file.lastModified, file }); } catch (e) { /* nicht lesbar */ } }
+    if (!files.length) continue;
+    files.sort((a, b) => fileRank(a.name) - fileRank(b.name) || cmp(a.name, b.name));
+    const sig = files.map(f => `${f.name}:${f.size}:${f.mtime}`).join('|');
+    let pr = byKey.get(g.key), moved = false;
+    if (!pr) {   // auf dem Stick verschoben (z. B. von „Ideen“ nach „Gedruckt“): gleiche Dateien → derselbe Eintrag mit Notizen und Fotos
+      const j = orphans.findIndex(o => fset(o.files || []) === fset(files)); if (j >= 0) { pr = orphans.splice(j, 1)[0]; pr.key = g.key; moved = true; }
+    }
+    const isNew = !pr, snap = o => JSON.stringify([o.status, o.cat, o.folder, o.files, o.missing, o.key, o.sig, o.thumbId]), before = isNew ? '' : snap(pr);
+    if (isNew) pr = add('prints', { key: g.key, name: g.name, cat: g.cat, scanCat: g.cat, status: g.status, scanStatus: g.status, folder: g.folder, files: [], note: '', source: '', fav: false, again: false, time: '', material: '', weight: null, designer: '', missing: false, sig: '' });
+    else {   // Ordner auf dem Stick geändert → übernehmen; in der App geänderte Werte bleiben sonst stehen
+      if (g.status !== pr.scanStatus) { pr.status = g.status; pr.scanStatus = g.status; }
+      if (g.cat !== pr.scanCat) { pr.cat = g.cat; pr.scanCat = g.cat; }
+      pr.folder = g.folder; pr.missing = false;
+    }
+    pr.files = files.map(({ name, path, size, mtime }) => ({ name, path, size, mtime }));
+    if (isNew || pr.sig !== sig) {
+      for (const f of files) { await prApplyInfo(pr, f.file); if (prThumb(pr)) break; }
+      pr.sig = sig; if (!isNew) updated++;
+    } else if (moved) updated++;
+    if (isNew) { added++; touch('prints', pr); } else if (moved || snap(pr) !== before) touch('prints', pr);
+  }
+  let missing = 0;
+  for (const p of orphans) if (!p.missing) { p.missing = true; touch('prints', p); missing++; }
+  try { localStorage.setItem('sv_dr_scan', String(now())); } catch (e) { /* egal */ }
+  return { added, updated, missing, total: groups.size };
+}
+async function drRunScan(root) {
+  const pm = progressModal('Stick-Ordner einlesen');
+  try {
+    if (configured() && navigator.onLine) { pm.set('Hole zuerst den neuesten Stand …'); try { for (let i = 0; SYNC.running && i < 60; i++) await new Promise(r => setTimeout(r, 500)); await runSync(); } catch (e) { /* offline o. ä. – trotzdem einlesen */ } }
+    const r = await drScan(root, t => pm.set(t));
+    pm.close(); render();
+    toast(`${r.total} Einträge im Ordner · ${r.added} neu · ${r.updated} aktualisiert${r.missing ? ` · ${r.missing} nicht mehr gefunden` : ''}`);
+  } catch (e) { pm.close(); toast('Einlesen fehlgeschlagen: ' + (e.message || e), 'err'); }
+}
+
+/* ---------- Dateien öffnen / in LifeVault speichern ---------- */
+async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
+async function drOpenFile(pr, path) {
+  const st = prStored(pr, path);
+  if (st) { await saveAttToDevice(st); return; }
+  try { const root = await drRoot(true); if (root) { const f = await drFileByPath(root, path); downloadBlob(f, f.name); return; } } catch (e) { /* Stick nicht eingesteckt */ }
+  const ok = await copyText(path);
+  toast(`Liegt nur auf dem Stick: ${path}${ok ? ' (Pfad kopiert)' : ''}`, 'err');
+}
+async function drStoreFile(pr, path, file) {
+  if (file.size > MAX_FILE) { toast(`Zu groß für LifeVault (höchstens ${fmtSize(MAX_FILE)})`, 'err'); return false; }
+  const rev = newRev();
+  const a = add('atts', { printId: pr.id, role: 'file3d', path, name: file.name, mime: file.type || 'application/octet-stream', size: file.size, order: 0, caption: '', rev });
+  try { await putBlob(a.id, file, rev); } catch (e) { a.deleted = true; touch('atts', a); toast('Speichern fehlgeschlagen (Speicher voll?)', 'err'); return false; }
+  return true;
+}
+async function drToggleStore(pr, path) {
+  const ex = prStored(pr, path);
+  if (ex) { ex.trashHide = true; del('atts', ex); render(); toast('Aus LifeVault entfernt – liegt weiter auf dem Stick'); return; }
+  let file = null;
+  try { const root = await drRoot(true); if (root) file = await drFileByPath(root, path); } catch (e) { /* Stick fehlt */ }
+  if (file) { if (await drStoreFile(pr, path, file)) { render(); toast('In LifeVault gespeichert – jetzt auf allen Geräten'); } return; }
+  askModal(`<h3>Datei auswählen</h3><p>Der Stick-Ordner ist hier nicht verbunden. Wähle die Datei <b>${esc(path.split('/').pop())}</b> selbst aus.</p>
+    <div class="mact"><button type="button" class="btn ghost" data-close>Abbrechen</button><button type="button" class="btn primary" data-pick>Datei wählen</button></div>`,
+  (m, done) => { $('[data-pick]', m).onclick = () => pickFile(async f => { done(true); if (await drStoreFile(pr, path, f)) { render(); toast('In LifeVault gespeichert'); } }); });
+}
+
+/* ---------- Ansichten ---------- */
+function prCard(p) {
+  const t = prThumb(p);
+  return `<a class="card pcard st-${p.status}${p.missing ? ' miss' : ''}" href="#/dr/${p.id}">
+    <span class="pimg">${t ? `<img data-full="${t.id}" alt="">` : ic('cube')}</span>
+    <span class="pt"><b>${esc(p.name)}</b><small><i class="sq"></i>${DR_LABEL[p.status] || 'Geplant'}${p.fav ? ` ${ic('star')}` : ''}${p.again ? ` ${ic('refresh')}` : ''}${p.missing ? ' · fehlt' : ''}</small></span></a>`;
+}
+function drList() {
+  const q = (UI.drQ || '').trim(), st = UI.drSt || '', cat = UI.drCat || '', only = UI.drOnly || '';
+  const list = printsLive().filter(p => (!st || p.status === st) && (!cat || (p.cat || 'Ohne Kategorie') === cat) && (!only || p[only]) && (!q || prMatches(p, q)))
+    .sort((a, b) => cmp(a.name, b.name));
+  if (!list.length) return `<p class="hint">${printsLive().length ? 'Keine Treffer.' : ''}</p>`;
+  if (q || cat) return `<div class="pgrid">${list.map(prCard).join('')}</div>`;
+  const by = new Map(); for (const p of list) { const c = p.cat || 'Ohne Kategorie'; if (!by.has(c)) by.set(c, []); by.get(c).push(p); }
+  const closed = UI.drClosed || (UI.drClosed = new Set());
+  return [...by.keys()].sort(cmp).map(c => `<details class="dcat" data-cat="${esc(c)}" ${closed.has(c) ? '' : 'open'}><summary class="sec-h"><h2>${esc(c)}</h2><span class="n">${by.get(c).length}</span></summary><div class="pgrid">${by.get(c).map(prCard).join('')}</div></details>`).join('');
+}
+function vDruck() {
+  const all = printsLive(), canScan = !!window.showDirectoryPicker;
+  let h = wsTabs('druck');
+  if (!all.length) return { title: 'Werkstatt', body: h + `<div class="card empty">${ic('cube')}<p>Hier landen deine 3D-Druck-Dateien – geordnet wie auf dem Stick: Kategorien, darin „Ideen“ und „Gedruckt“. ${canScan ? 'Wähle den Ordner, in dem deine Kategorie-Ordner liegen. LifeVault übernimmt die Ordnung, Vorschaubilder, Druckzeit und Material.' : 'Den Stick-Ordner liest du am PC (Chrome oder Edge) ein. Einzelne Einträge kannst du hier von Hand anlegen.'}</p>
+      <div class="actions" style="justify-content:center">${canScan ? `<button class="btn primary" data-a="dr-scan">${ic('folder')} Stick-Ordner einlesen</button>` : ''}<button class="btn" data-a="dr-new">${ic('plus')} Eintrag</button></div></div>` };
+  const done = all.filter(p => p.status === 'gedruckt').length, last = +(localStorage.getItem('sv_dr_scan') || 0);
+  h += `<input class="inp" id="drq" data-a-input="drq" value="${esc(UI.drQ || '')}" placeholder="Druck suchen …" aria-label="Druck suchen" autocomplete="off">
+    <div class="chips dr-filter">${[['', 'Alle'], ...DR_STATUS].map(([k, l]) => `<button class="chip btnlike ${(UI.drSt || '') === k ? 'on' : ''}" data-a="dr-st" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="dr-row2"><select class="inp dr-catsel" data-a-change="dr-cat" aria-label="Kategorie"><option value="">Alle Kategorien</option>${drCats().map(c => `<option ${UI.drCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <button class="chip btnlike ${UI.drOnly === 'fav' ? 'on' : ''}" data-a="dr-only" data-v="fav" aria-label="Nur Favoriten" title="Nur Favoriten">${ic('star')}</button><button class="chip btnlike ${UI.drOnly === 'again' ? 'on' : ''}" data-a="dr-only" data-v="again" aria-label="Nur „Nochmal drucken“" title="Nur „Nochmal drucken“">${ic('refresh')}</button></div>
+    <div class="fil-sum"><span><b>${all.length}</b> Einträge</span><span><b>${done}</b> gedruckt</span>${last ? `<span>eingelesen ${fmtDate(new Date(last).toISOString().slice(0, 10))}</span>` : ''}</div>
+    <div class="fil-acts">${canScan ? `<button class="btn" data-a="dr-rescan">${ic('refresh')} Neu einlesen</button>` : ''}<button class="btn" data-a="dr-new">${ic('plus')} Eintrag</button></div>
+    <div id="drlist" style="margin-top:12px">${drList()}</div>`;
+  return { title: 'Werkstatt', body: h };
+}
+function drFileRow(pr, f) {
+  const st = prStored(pr, f.path);
+  return `<div class="row dr-file"><span class="ico">${ic('file')}</span><span class="grow"><b>${esc(f.name)}</b><small>${esc([fmtSize(f.size || 0), st ? 'in LifeVault' : 'auf dem Stick'].join(' · '))}</small></span>
+    <button class="icon-btn" data-a="dr-open" data-id="${pr.id}" data-path="${esc(f.path)}" aria-label="Öffnen" title="Öffnen (herunterladen)">${ic('download')}</button>
+    <button class="icon-btn" data-a="dr-fmenu" data-id="${pr.id}" data-path="${esc(f.path)}" aria-label="Mehr">${ic('more')}</button></div>`;
+}
+function vDr(id) {
+  const p = byId('prints', id); if (!p) return null;
+  const t = prThumb(p), photos = prAtts(p.id, 'photo');
+  const files = (p.files || []).slice();
+  for (const a of prAtts(p.id, 'file3d')) if (!files.some(f => f.path === a.path)) files.push({ name: a.name, path: a.path, size: a.size });
+  let h = `<div class="card dr-hero"><span class="pimg big">${t ? `<img data-full="${t.id}" alt="">` : ic('cube')}</span></div>
+    <div class="seg dr-seg">${DR_STATUS.map(([k, l]) => `<button data-a="dr-status" data-id="${p.id}" data-v="${k}" class="${p.status === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="chips" style="margin:10px 0 4px"><button class="chip btnlike ${p.fav ? 'on' : ''}" data-a="dr-flag" data-id="${p.id}" data-f="fav">${ic('star')} Favorit</button><button class="chip btnlike ${p.again ? 'on' : ''}" data-a="dr-flag" data-id="${p.id}" data-f="again">${ic('refresh')} Nochmal drucken</button></div>`;
+  if (p.missing) h += `<p class="hint lowtxt">Beim letzten Einlesen nicht mehr im Stick-Ordner gefunden.</p>`;
+  const info = [['Kategorie', p.cat || '–'], p.folder ? ['Ordner', p.folder] : null, p.time ? ['Druckzeit', p.time] : null, p.material ? ['Material', p.material] : null, p.weight ? ['Filament', fmtG(p.weight)] : null, p.designer ? ['Designer', p.designer] : null].filter(Boolean);
+  h += `<dl class="card pad fil-info" style="margin-top:10px">${info.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+  if (p.source) h += `<div class="fil-acts" style="margin-top:10px"><a class="btn" href="${esc(filShopUrl(p.source))}" target="_blank" rel="noopener">${ic('open')} Quelle öffnen</a></div>`;
+  h += `<section style="margin-top:18px"><div class="sec-h"><h2>Dateien</h2><button class="btn small" data-a="dr-addfile" data-id="${p.id}">${ic('plus')} Datei</button></div>${files.length ? `<div class="card">${files.map(f => drFileRow(p, f)).join('')}</div>` : '<p class="hint">Keine Datei – füge eine hinzu oder lies den Stick-Ordner ein.</p>'}</section>`;
+  h += `<section style="margin-top:18px"><div class="sec-h"><h2>Notiz</h2></div><textarea class="inp autogrow" data-min="72" data-bind="prints.${p.id}.note" placeholder="z. B. Einstellungen, was beim Druck auffiel …">${esc(p.note || '')}</textarea></section>`;
+  h += `<section style="margin-top:18px"><div class="sec-h"><h2>Fotos vom Druck</h2><button class="btn small" data-a="dr-photo-add" data-id="${p.id}">${ic('camera')} Foto</button></div>${photos.length ? `<div class="photos">${photos.map(a => `<button class="ph" data-a="dr-photo" data-id="${a.id}" aria-label="Foto"><img data-thumb="${a.id}" alt=""></button>`).join('')}</div>` : '<p class="hint">Noch kein Foto.</p>'}</section>`;
+  return { title: p.name, back: '/druck', actions: `<button class="icon-btn" data-a="dr-menu" data-id="${p.id}" aria-label="Mehr">${ic('more')}</button>`, body: h };
+}
+function drModal(id) {
+  const p = id ? byId('prints', id) : null;
+  return askModal(`<h3>${p ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}</h3><form>
+    <label class="lbl">Name</label><input class="inp" name="name" value="${esc(p ? p.name : '')}" placeholder="z. B. Kabelhalter" autocomplete="off">
+    <label class="lbl">Kategorie</label><input class="inp" name="cat" list="dr-cats" value="${esc(p ? p.cat || '' : (UI.drCat || ''))}" placeholder="z. B. Gadgets" autocomplete="off"><datalist id="dr-cats">${drCats().map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    ${p ? '' : `<label class="lbl">Status</label><div class="seg">${DR_STATUS.map(([k, l]) => `<button type="button" data-st="${k}" class="${k === 'idee' ? 'on' : ''}">${l}</button>`).join('')}</div>`}
+    <label class="lbl">Quelle (Link)</label><input class="inp" name="source" type="text" inputmode="url" value="${esc(p ? p.source || '' : '')}" placeholder="z. B. MakerWorld- oder Printables-Link" autocomplete="off">
+    ${p ? '' : `<label class="lbl">Datei – optional</label><input class="inp" type="file" name="file"><p class="hint">Wird in LifeVault gespeichert (höchstens ${fmtSize(MAX_FILE)}).</p>`}
+    <details class="more"${p && (p.time || p.material || p.designer) ? ' open' : ''}><summary>${ic('sliders')} Mehr</summary>
+      <div class="two"><div><label class="lbl">Druckzeit</label><input class="inp" name="time" value="${esc(p ? p.time || '' : '')}" placeholder="z. B. 2 h 15 min" autocomplete="off"></div>
+        <div><label class="lbl">Material</label><input class="inp" name="material" value="${esc(p ? p.material || '' : '')}" placeholder="z. B. PLA" autocomplete="off"></div></div>
+      <label class="lbl">Designer</label><input class="inp" name="designer" value="${esc(p ? p.designer || '' : '')}" autocomplete="off">
+    </details>
+    <div class="mact">${p ? `<button type="button" class="btn danger" data-del style="margin-right:auto" aria-label="Löschen">${ic('trash')}</button>` : ''}<button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">${p ? 'Speichern' : 'Anlegen'}</button></div></form>`,
+  (m, done) => {
+    const F = $('form', m); let st = 'idee';
+    $$('[data-st]', m).forEach(b => b.onclick = () => { st = b.dataset.st; $$('[data-st]', m).forEach(x => x.classList.toggle('on', x === b)); });
+    if (p) $('[data-del]', m).onclick = async () => { done(null); if (await confirmModal({ title: `„${p.name}“ löschen?`, text: 'Der Eintrag kommt in den Papierkorb. Dateien auf dem Stick bleiben unberührt.' })) { del('prints', p); go('/druck'); } };
+    F.onsubmit = async ev => {
+      ev.preventDefault();
+      const file = F.file && F.file.files[0];
+      const name = F.name.value.trim() || (file ? prettyName(file.name) : ''); if (!name) { F.name.focus(); return; }
+      const props = { name, cat: F.cat.value.trim() || 'Ohne Kategorie', source: F.source.value.trim(), time: F.time.value.trim(), material: F.material.value.trim(), designer: F.designer.value.trim() };
+      if (p) { Object.assign(p, props); touch('prints', p); done(true); render(); return; }
+      const n = add('prints', { ...props, key: '', status: st, scanStatus: '', scanCat: '', folder: '', files: [], note: '', fav: false, again: false, weight: null, missing: false, sig: '' });
+      done(true);
+      if (file) { const pm = progressModal('Datei wird gespeichert'); if (await drStoreFile(n, file.name, file)) await prApplyInfo(n, file); pm.close(); }
+      go('/dr/' + n.id);
+    };
+    setTimeout(() => F.name.focus(), 30);
+  });
+}
+async function drAddPhotos(pr, files) {
+  let n = 0;
+  for (const f of files) {
+    if (!/^image\//.test(f.type || '') && !/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || '')) continue;
+    const ph = await processPhoto(f), rev = newRev(), sib = prAtts(pr.id, 'photo');
+    const a = add('atts', { printId: pr.id, role: 'photo', name: `Druck ${new Date().toLocaleDateString('de-DE')}.jpg`, mime: ph.mime, size: ph.blob.size, order: sib.length ? Math.max(...sib.map(s => s.order || 0)) + 1 : 1, caption: '', rev });
+    try { await putBlob(a.id, ph.blob, rev); await makeThumb(a.id, ph.blob); n++; } catch (e) { a.deleted = true; touch('atts', a); toast('Speichern fehlgeschlagen (Speicher voll?)', 'err'); }
+  }
+  if (n) { touch('prints', pr); render(); toast(n === 1 ? 'Foto hinzugefügt' : `${n} Fotos hinzugefügt`); }
+}
+
+Object.assign(ACT, {
+  'dr-scan': async () => { if (!window.showDirectoryPicker) { toast('Ordner einlesen geht nur am PC in Chrome oder Edge', 'err'); return; } let h; try { h = await showDirectoryPicker({ id: 'lifevault-druck', mode: 'read' }); } catch (e) { return; } try { await idbPut('meta', h, DR_ROOT_KEY); } catch (e) { /* Handle nicht speicherbar */ } drRunScan(h); },
+  'dr-rescan': async () => { const h = await drRoot(true); if (h) drRunScan(h); else ACT['dr-scan'](); },
+  'dr-new': () => drModal(),
+  'dr-menu': el => {
+    const p = byId('prints', el.dataset.id); if (!p) return;
+    menuModal([{ label: 'Bearbeiten', icon: 'edit', fn: () => drModal(p.id) },
+      { label: 'Löschen', icon: 'trash', danger: true, fn: async () => { if (await confirmModal({ title: `„${p.name}“ löschen?`, text: 'Der Eintrag kommt in den Papierkorb. Dateien auf dem Stick bleiben unberührt.' })) { del('prints', p); go('/druck'); } } }]);
+  },
+  'dr-status': el => { const p = byId('prints', el.dataset.id); if (!p) return; p.status = el.dataset.v; touch('prints', p); render(); },
+  'dr-flag': el => { const p = byId('prints', el.dataset.id); if (!p) return; p[el.dataset.f] = !p[el.dataset.f]; touch('prints', p); render(); },
+  'dr-st': el => { UI.drSt = el.dataset.v; render(); },
+  'dr-only': el => { UI.drOnly = UI.drOnly === el.dataset.v ? '' : el.dataset.v; render(); },
+  'dr-open': el => { const p = byId('prints', el.dataset.id); if (p) drOpenFile(p, el.dataset.path); },
+  'dr-fmenu': el => {
+    const p = byId('prints', el.dataset.id), path = el.dataset.path; if (!p) return;
+    const st = prStored(p, path), onStick = (p.files || []).some(f => f.path === path);
+    menuModal([
+      { label: st ? 'Aus LifeVault entfernen' : 'In LifeVault speichern', icon: st ? 'trash' : 'download', fn: () => { if (st && !onStick) deleteAtt(st); else drToggleStore(p, path); } },
+      onStick ? { label: 'Pfad kopieren', icon: 'copy', fn: async () => toast(await copyText(path) ? 'Pfad kopiert' : path) } : null
+    ].filter(Boolean));
+  },
+  'dr-addfile': el => { const p = byId('prints', el.dataset.id); if (!p) return; pickFile(async f => { const pm = progressModal('Datei wird gespeichert'); const ok = await drStoreFile(p, f.name, f); if (ok && !prThumb(p)) await prApplyInfo(p, f); pm.close(); render(); }); },
+  'dr-photo-add': el => {
+    const p = byId('prints', el.dataset.id); if (!p) return;
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true;
+    i.onchange = () => { if (i.files && i.files.length) drAddPhotos(p, [...i.files]); }; i.click();
+  },
+  'dr-photo': el => { const a = byId('atts', el.dataset.id); if (!a) return; const ids = prAtts(a.printId, 'photo').map(x => x.id); openLb(ids, Math.max(0, ids.indexOf(a.id))); }
+});
+CHG['dr-cat'] = el => { UI.drCat = el.value; render(); };
+INP.drq = el => { UI.drQ = el.value; const b = $('#drlist'); if (b) { b.innerHTML = drList(); hydrateFull(b); } };
+function hydrateFull(root) {
+  $$('img[data-full]', root || document).forEach(async img => {
+    const a = byId('atts', img.dataset.full); if (!a) return;
+    try { if (!HAVE.has(a.id) && configured()) await ensureBlob(a); const u = await fullURL(a); if (u) img.src = u; } catch (e) { /* ohne Bild */ }
+  });
+}
+document.addEventListener('toggle', e => {   // auf-/zugeklappte Kategorien merken
+  const d = e.target; if (!d.classList || !d.classList.contains('dcat')) return;
+  const s = UI.drClosed || (UI.drClosed = new Set()); if (d.open) s.delete(d.dataset.cat); else s.add(d.dataset.cat);
+}, true);
 </script>
 </body>
 </html>
