@@ -521,6 +521,12 @@ button.stat:hover{border-color:var(--accent);border-top-color:var(--tone,var(--a
 .fil-sum b{font-family:var(--font-d);color:var(--text);font-weight:600;font-size:1.05rem}
 .lowtxt,.fil-sum .lowtxt b{color:var(--danger)}
 .fil-acts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.sec-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.fil-ball{min-height:40px;margin:2px 0 4px;font-size:.92rem;line-height:1.3}
+.fil-brands .row{gap:10px}
+.fil-brands .row small{white-space:normal}
+.fb-in{display:flex;align-items:center;gap:6px;flex:none}
+.fb-in .inp{width:86px;text-align:right}
 .fil-acts .btn{flex:1 1 auto;justify-content:center;white-space:nowrap}
 .fil-tip{margin:0 2px 18px}
 @media (min-width:900px){.fil-acts{max-width:520px}}
@@ -684,7 +690,7 @@ body.fil-dragging #view{outline:2px dashed var(--accent);outline-offset:-6px}
                 laufen im Kalender zentral zusammen.
    Alles lokal in IndexedDB, Sync optional über privates GitHub-Repo.
    ===================================================================== */
-const APP_VERSION = '3.9.0';
+const APP_VERSION = '3.10.0';
 const COLL = ['years', 'fields', 'docs', 'atts', 'todos', 'exams', 'turnusTypes', 'turnusWeeks', 'turnusDays', 'events', 'notes', 'grades', 'filaments', 'filLog', 'racks', 'parts', 'prints'];
 const S = { years: [], fields: [], docs: [], atts: [], todos: [], exams: [], turnusTypes: [], turnusWeeks: [], turnusDays: [], events: [], notes: [], grades: [], filaments: [], filLog: [], racks: [], parts: [], prints: [] };
 const COLORS = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#64748b'];
@@ -1580,7 +1586,8 @@ async function testConnection(c) {
 }
 
 /* ---------- Push: Erinnerungen auch bei geschlossener App ----------
-   Der Dienst läuft als GitHub Action im Daten-Repo (.github/workflows/erinnerungen.yml → dienst/erinnerungen.mjs).
+   Der Dienst läuft als GitHub Action im öffentlichen LifeVault-Repo (.github/workflows/erinnerungen.yml → dienst/erinnerungen.mjs),
+   angestoßen alle 5 Minuten von cron-job.org, und liest das Daten-Repo über die GitHub-API.
    Die App legt dafür im Daten-Repo an: push/vapid.json (Push-Schlüssel, einmalig) und push/geraete.json
    (ein Eintrag pro Gerät mit Push-Abo). push/status.json schreibt nur der Dienst (gesendet, tote Abos, Tests).
    Auf dem Gerät: localStorage sv_push = { on, id, endpoint, checked }. Nichts davon gehört zu data.json. */
@@ -1674,7 +1681,7 @@ async function pushDisable() {
     return true;
   } catch (e) { return false; }   // egal: das Abo ist abgemeldet, der Dienst sortiert es beim nächsten Lauf aus
 }
-/* Testnachricht: im eigenen Geräte-Eintrag vormerken und den Dienst möglichst sofort starten */
+/* Testnachricht: im eigenen Geräte-Eintrag vormerken – der Dienst schickt sie beim nächsten Lauf (alle 5 Minuten) */
 async function pushTest(again) {
   const c = cfg(), p = pushCfg();
   const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
@@ -1683,8 +1690,7 @@ async function pushTest(again) {
   const stamp = new Date().toISOString(); let found = false;
   await pushEditDevices(c, 'Push: Testnachricht angefordert', list => { const me = list.find(g => g.id === p.id); if (me) { me.test = stamp; found = true; } return found; });
   if (!found) return neu();
-  try { await gh(c, 'POST', `/repos/${c.repo}/actions/workflows/erinnerungen.yml/dispatches`, { ref: c.branch || 'main' }); return true; }
-  catch (e) { return false; }   // Token darf Actions nicht starten → nächster regulärer Lauf
+  return true;   // der Dienst läuft alle 5 Minuten und schickt den Test beim nächsten Lauf
 }
 /* Beim Start: Abo noch gültig und im Daten-Repo eingetragen? Sonst still neu anmelden (höchstens alle 12 h im Netz prüfen) */
 async function pushCheck() {
@@ -2590,7 +2596,7 @@ function vSettings() {
       : `<button class="btn primary" data-a="notif-enable">${ic('bell')} Benachrichtigungen aktivieren</button>`}
     ${granted || pOn ? `<div class="push-box">
       <div class="push-h"><h3>Auch bei geschlossener App</h3>${pOn ? '<span class="pill ok">Push an</span>' : ''}</div>
-      <p class="muted" style="margin:0">Mit Push schickt ein kleiner Dienst in deinem privaten Daten-Repo die Erinnerungen, auch wenn LifeVault zu ist. Er schaut etwa alle 30 Minuten nach, eine Erinnerung kann also bis zu einer halben Stunde früher kommen. Auf jedem Gerät einzeln einschalten.</p>
+      <p class="muted" style="margin:0">Mit Push schickt ein kleiner Dienst die Erinnerungen, auch wenn LifeVault zu ist. Er schaut alle 5 Minuten in dein Daten-Repo, eine Erinnerung kommt also auf wenige Minuten genau. Auf jedem Gerät einzeln einschalten.</p>
       ${!PUSH_OK ? `<p class="hint">Dieser Browser kann keine Push-Nachrichten empfangen.</p>`
         : !on ? `<p class="hint">Dafür muss zuerst die Synchronisation eingerichtet sein (weiter unten).</p>`
         : pOn ? `<div class="actions"><button class="btn" data-a="push-test">${ic('bell')} Testnachricht anfordern</button><button class="btn" data-a="push-off">Push ausschalten</button></div>
@@ -2932,8 +2938,8 @@ const ACT = {
     toast(ok ? 'Push ist auf diesem Gerät aus' : 'Push ist aus – das Daten-Repo wird beim nächsten Lauf aufgeräumt');
   }),
   'push-test': el => pushAction(el, async () => {
-    const sofort = await pushTest();
-    toast(sofort ? 'Testnachricht angefordert – kommt in etwa 1–2 Minuten' : 'Testnachricht angefordert – kommt mit dem nächsten Durchlauf, spätestens in etwa 30 Minuten');
+    await pushTest();
+    toast('Testnachricht angefordert – kommt in den nächsten 5 Minuten');
   }),
   wipe: async () => {
     if (!await confirmModal({ title: 'Alles auf diesem Gerät löschen?', text: 'Alle Unterlagen, Fotos, Notizen und Aufgaben auf diesem Gerät werden entfernt. Ist Sync eingerichtet, bleiben sie im GitHub-Repo und kommen beim nächsten Abgleich zurück.', ok: 'Alles löschen' })) return;
@@ -3401,7 +3407,7 @@ Object.assign(ACT, {
    ===================================================================== */
 const FIL_MATS = ['PLA', 'PLA+', 'PETG', 'TPU', 'ABS', 'ASA', 'Silk', 'PC', 'Nylon', 'Andere'];
 const FIL_DENSITY = { PLA: 1.24, 'PLA+': 1.24, Silk: 1.24, PETG: 1.27, TPU: 1.21, ABS: 1.04, ASA: 1.07, PC: 1.2, Nylon: 1.14 };   // g/cm³, nur für G-Code mit Meterangabe
-const FIL_LOW = 150;   // Standard: ab so viel Gramm gilt eine Spule als fast leer
+const FIL_LOW = 100;   // Standard: ab so viel Gramm gilt eine Spule als fast leer
 const FIL_COLORS = ['#111111', '#f4f4f4', '#9ca3af', '#dc2626', '#f97316', '#facc15', '#16a34a', '#2563eb', '#7c3aed', '#ec4899', '#8b5a2b', '#c0c0c0'];
 const FIL_SIZES = [250, 500, 1000, 2000];
 const FIL_KIND = { print: ['minus', 'Druck'], weigh: ['scale', 'Gewogen'], new: ['refresh', 'Neue Rolle'], fix: ['edit', 'Von Hand geändert'] };
@@ -3409,7 +3415,10 @@ const numIn = v => { const n = parseFloat(String(v ?? '').trim().replace(',', '.
 const filNum = (v, d) => { const n = numIn(v); return n == null ? d : n; };
 const filTotal = f => filNum(f.total, 1000);
 const filRest = f => Math.max(0, filNum(f.rest, 0));
-const filLowAt = f => filNum(f.low, FIL_LOW);
+// „Warnen ab“: bis 3.9 war 150 g der Standard. Ein solcher Wert ohne lowV gilt als alter Standard und wird als 100 g gelesen –
+// ohne etwas zu speichern (sonst würde ein veraltetes Gerät beim Start neuere Änderungen überschreiben). Gespeichert wird erst
+// beim Bearbeiten (lowV: 2 = neuer Standard bzw. selbst eingestellt).
+const filLowAt = f => { const n = filNum(f.low, FIL_LOW); return !f.lowV && n === 150 ? FIL_LOW : n; };
 const filPct = f => filTotal(f) > 0 ? Math.max(0, Math.min(1, filRest(f) / filTotal(f))) : 0;
 const filIsLow = f => !f.archived && filRest(f) <= filLowAt(f);
 const filColor = f => /^#[0-9a-f]{6}$/i.test(f.color || '') ? f.color : '#888888';
@@ -3479,12 +3488,32 @@ function filUndoChange(r) {
   if (t && !t.done && t.updatedAt === t.createdAt) { t.trashHide = true; del('todos', t); if (f && f.todoId === t.id) { f.todoId = ''; touch('filaments', f); } }
 }
 const filGramsFromMeters = (m, f) => m * 100 * Math.PI * Math.pow(filNum(f.dia, 1.75) / 20, 2) * (FIL_DENSITY[f.material] || 1.24);
-function filSpoolGuess(f) {   // Gewicht der leeren Spule: eigenes oder von einer Spule derselben Marke
-  if (numIn(f.spool) != null) return numIn(f.spool);
-  const b = (f.brand || '').trim().toLowerCase(); if (!b) return null;
-  const o = filsLive().find(x => x !== f && (x.brand || '').trim().toLowerCase() === b && numIn(x.spool) != null);
-  return o ? numIn(o.spool) : null;
+/* Leere Spule je Marke: steht an den Spulen selbst; gilt der Wert der zuletzt geänderten Spule dieser Marke */
+const filBrandKey = b => (b || '').trim().toLowerCase();
+const filOfBrand = (brand, except) => { const b = filBrandKey(brand); return b ? filsLive().filter(x => x !== except && x.id !== (except && except.id) && filBrandKey(x.brand) === b) : []; };
+function filBrandSpool(brand, except) {
+  const l = filOfBrand(brand, except).filter(x => numIn(x.spool) != null).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  return l.length ? numIn(l[0].spool) : null;
 }
+function filSetBrandSpool(brand, g, except) {   // für alle Spulen der Marke übernehmen (der Bestand ändert sich dabei nicht)
+  let n = 0;
+  for (const x of filOfBrand(brand, except)) if (numIn(x.spool) !== g) { x.spool = g; touch('filaments', x); n++; }
+  return n;
+}
+function filSpoolGuess(f) {   // Gewicht der leeren Spule: eigenes oder das der Marke
+  if (numIn(f.spool) != null) return numIn(f.spool);
+  return filBrandSpool(f.brand, f);
+}
+/* Haken „für alle anderen Spulen der Marke übernehmen“ in den Dialogen */
+const filBrandBox = () => `<label class="cbx fil-ball" data-ball hidden><input type="checkbox" checked><span></span></label>`;
+function filBrandBoxUpd(m, brand, val, except, start) {   // start: Wert beim Öffnen – nur ein geänderter Wert bietet den Haken an
+  const box = $('[data-ball]', m); if (!box) return;
+  const others = filOfBrand(brand, except), bs = filBrandSpool(brand, except), b = others.length ? others[0].brand.trim() : (brand || '').trim();
+  const show = !!b && others.length > 0 && val != null && val > 0 && val < 1500 && val !== bs && val !== start;
+  box.hidden = !show;
+  if (show) $('span', box).textContent = `Für ${others.length === 1 ? `die andere ${b}-Spule` : `alle ${others.length} anderen ${b}-Spulen`} übernehmen${bs != null ? ` (bisher ${fmtG(bs)})` : ''}`;
+}
+const filBrandBoxOn = m => { const b = $('[data-ball]', m); return !!b && !b.hidden && $('input', b).checked; };
 
 /* ---------- G-Code / 3MF lesen (Orca, Flash Studio, Creality Print, PrusaSlicer, Cura, Simplify3D) ---------- */
 async function sliceText(b) {   // nur Anfang und Ende: dort stehen die Angaben, die Mitte kann viele MB groß sein
@@ -3579,7 +3608,7 @@ function filModal(id) {
       <div><label class="lbl">Leere Spule (g)</label><input class="inp" name="sopen" inputmode="decimal" autocomplete="off" placeholder="z. B. 200"></div></div>
       <p class="hint" data-sguess>Das Gewicht der leeren Spule steht oft beim Hersteller. Am genauesten: eine leere Spule derselben Sorte wiegen.</p>
       <label class="lbl">Ohne Waage: noch drauf, geschätzt (g)</label><input class="inp" name="rest" inputmode="decimal" autocomplete="off"></div>
-    <p class="fil-after" data-res></p>`;
+    <p class="fil-after" data-res></p>${filBrandBox()}`;
   return askModal(`<h3>${f ? 'Spule bearbeiten' : 'Neue Spule'}</h3><form>
     <label class="lbl">Name</label><input class="inp" name="name" value="${esc(f ? f.name : '')}" placeholder="z. B. PLA Schwarz" autocomplete="off">
     <div class="two"><div><label class="lbl">Material</label><select class="inp" name="mat">${FIL_MATS.map(x => `<option ${x === mat ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
@@ -3593,6 +3622,7 @@ function filModal(id) {
         <div><label class="lbl">Warnen ab (g)</label><input class="inp" name="low" inputmode="decimal" value="${f ? filLowAt(f) : FIL_LOW}" autocomplete="off"></div>
         <div><label class="lbl">Durchmesser</label><select class="inp" name="dia">${['1.75', '2.85'].map(d => `<option value="${d}" ${String((f && f.dia) || '1.75') === d ? 'selected' : ''}>${d.replace('.', ',')} mm</option>`).join('')}</select></div>
         <div><label class="lbl">Preis</label><input class="inp" name="price" value="${esc(f ? f.price || '' : '')}" placeholder="z. B. 19,99 €" autocomplete="off"></div></div>
+      ${f ? filBrandBox() : ''}
       <label class="lbl">Shop-Link</label><input class="inp" name="shop" type="text" inputmode="url" value="${esc(f ? f.shop || '' : '')}" placeholder="https://…" autocomplete="off">
       <label class="lbl">Notiz</label><textarea class="inp" name="note" style="min-height:64px" placeholder="z. B. Düse 210 °C, Bett 60 °C">\n${esc(f ? f.note || '' : '')}</textarea>
     </details>
@@ -3604,7 +3634,14 @@ function filModal(id) {
     F.color.oninput = () => { color = F.color.value; mark(null); };
     const tot = () => numIn(F.total.value) > 0 ? numIn(F.total.value) : 1000;
     const res = $('[data-res]', m);
+    let startSpool = f ? numIn(f.spool) : null;   // beim Vorschlag (guess) wird er mitgesetzt
+    const spoolIn = () => {   // Leergewicht, das dieser Dialog gerade ergibt
+      if (f) return numIn(F.spool.value);
+      if (st === 'new') { const w = numIn(F.wnew.value); return w != null ? Math.round(w - tot()) : null; }
+      return numIn(F.sopen.value);
+    };
     const upd = () => {
+      filBrandBoxUpd(m, F.brand.value, spoolIn(), f, startSpool);
       if (f || !res) return;
       if (st === 'new') {
         const w = numIn(F.wnew.value), sp = w != null ? w - tot() : null;
@@ -3618,9 +3655,9 @@ function filModal(id) {
     };
     const guess = () => {   // Leerspulen-Gewicht von einer Spule derselben Marke vorschlagen
       if (f || !F.sopen || F.sopen.value) return;
-      const g = filSpoolGuess({ brand: F.brand.value, spool: null });
-      $('[data-sguess]', m).textContent = g != null ? `Vorschlag von deiner anderen ${F.brand.value.trim()}-Spule: ${fmtG(g)}.` : 'Das Gewicht der leeren Spule steht oft beim Hersteller. Am genauesten: eine leere Spule derselben Sorte wiegen.';
-      if (g != null) { F.sopen.value = String(g).replace('.', ','); upd(); }
+      const g = filBrandSpool(F.brand.value);
+      $('[data-sguess]', m).textContent = g != null ? `Vorschlag für ${F.brand.value.trim()}: ${fmtG(g)} – stimmt das nicht, einfach ändern.` : 'Das Gewicht der leeren Spule steht oft beim Hersteller. Am genauesten: eine leere Spule derselben Sorte wiegen.';
+      if (g != null) { F.sopen.value = String(g).replace('.', ','); startSpool = g; upd(); }
     };
     $$('[data-st]', m).forEach(b => b.onclick = () => {
       st = b.dataset.st; $$('[data-st]', m).forEach(x => x.classList.toggle('on', x === b));
@@ -3630,16 +3667,20 @@ function filModal(id) {
     $$('[data-size]', m).forEach(b => b.onclick = () => { F.total.value = b.dataset.size; upd(); });
     F.total.oninput = upd;
     if (!f) { F.wnew.oninput = upd; F.wopen.oninput = upd; F.sopen.oninput = upd; F.rest.oninput = upd; F.brand.addEventListener('change', guess); }
+    else F.spool.oninput = upd;
+    F.brand.addEventListener('input', upd);
     upd();
     if (f) $('[data-del]', m).onclick = async () => { done(null); if (await confirmModal({ title: 'Spule löschen?', text: `„${f.name}“ und ihr Verlauf kommen in den Papierkorb.` })) filDelete(f); };
     F.onsubmit = ev => {
       ev.preventDefault();
       const name = F.name.value.trim(); if (!name) { F.name.focus(); return; }
       const t = tot();
-      const props = { name, material: F.mat.value, brand: F.brand.value.trim(), color, total: t, low: numIn(F.low.value) ?? FIL_LOW, price: F.price.value.trim(), dia: F.dia.value, shop: F.shop.value.trim(), note: F.note.value.trim() };
+      const props = { name, material: F.mat.value, brand: F.brand.value.trim(), color, total: t, low: numIn(F.low.value) ?? FIL_LOW, lowV: 2, price: F.price.value.trim(), dia: F.dia.value, shop: F.shop.value.trim(), note: F.note.value.trim() };
+      const allBrand = filBrandBoxOn(m) ? spoolIn() : null;
       if (f) {
         const restIn = numIn(F.rest.value), nr = restIn == null ? filRest(f) : Math.max(0, restIn);
         Object.assign(f, props, { spool: numIn(F.spool.value) });
+        if (allBrand != null) filSetBrandSpool(f.brand, allBrand, f);
         if (nr !== filRest(f)) filChange(f, nr, { kind: 'fix', grams: nr, label: 'Von Hand geändert' });
         else { touch('filaments', f); filCheckLow(f); }
         done(true); render(); return;
@@ -3654,6 +3695,7 @@ function filModal(id) {
         else if (r != null) { rest = Math.max(0, r); spool = s; }
         else { (w == null ? F.wopen : F.sopen).focus(); return; }
       }
+      if (allBrand != null && spool != null) filSetBrandSpool(props.brand, spool);
       const n = add('filaments', { ...props, spool, rest: Math.round(rest * 10) / 10, archived: false, todoId: '' });
       add('filLog', { filamentId: n.id, date: today(), kind: 'new', before: 0, after: n.rest, grams: n.rest, label: weighed ? 'Spule angelegt (gewogen)' : 'Spule angelegt' });
       filCheckLow(n);
@@ -3723,17 +3765,19 @@ function filWeighModal(id) {
   return askModal(`<h3>Spule wiegen</h3><p class="hint" style="margin-top:0">Leg die Spule mit dem Filament auf die Küchenwaage.</p><form>
     <div class="two"><div><label class="lbl">Waage zeigt (g)</label><input class="inp" name="w" inputmode="decimal" autocomplete="off"></div>
       <div><label class="lbl">Leere Spule (g)</label><input class="inp" name="s" inputmode="decimal" autocomplete="off" value="${sg != null ? String(sg).replace('.', ',') : ''}" placeholder="z. B. 200"></div></div>
-    <p class="hint">${guessed ? 'Vorschlag von einer anderen Spule derselben Marke. ' : ''}${sg == null ? 'Das Gewicht der leeren Spule steht oft beim Hersteller; am genauesten ist eine leere Spule derselben Sorte. Tipp: Wiegst du künftig jede neue Rolle, bevor du druckst, rechnet LifeVault es selbst aus. ' : ''}Das Gewicht der leeren Spule merkt sich LifeVault.</p>
+    <p class="hint">${guessed ? `Vorschlag für ${esc(f.brand.trim())} – stimmt das nicht, einfach ändern. ` : ''}${sg == null ? 'Das Gewicht der leeren Spule steht oft beim Hersteller; am genauesten ist eine leere Spule derselben Sorte. Tipp: Wiegst du künftig jede neue Rolle, bevor du druckst, rechnet LifeVault es selbst aus. ' : ''}Das Gewicht der leeren Spule merkt sich LifeVault.</p>
+    ${filBrandBox()}
     <p class="fil-after" data-after></p>
     <div class="mact"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">Übernehmen</button></div></form>`,
   (m, done) => {
     const F = $('form', m), after = $('[data-after]', m);
-    const upd = () => { const w = numIn(F.w.value), s = numIn(F.s.value); after.innerHTML = w != null && s != null ? `Filament drauf: <b>${fmtG(Math.max(0, w - s))}</b> (bisher ${fmtG(filRest(f))})` : ''; };
-    F.w.oninput = upd; F.s.oninput = upd;
+    const upd = () => { const w = numIn(F.w.value), s = numIn(F.s.value); after.innerHTML = w != null && s != null ? `Filament drauf: <b>${fmtG(Math.max(0, w - s))}</b> (bisher ${fmtG(filRest(f))})` : ''; filBrandBoxUpd(m, f.brand, s, f, sg); };
+    F.w.oninput = upd; F.s.oninput = upd; upd();
     F.onsubmit = ev => {
       ev.preventDefault();
       const w = numIn(F.w.value), s = numIn(F.s.value);
       if (w == null) { F.w.focus(); return; } if (s == null) { F.s.focus(); return; }
+      if (filBrandBoxOn(m)) filSetBrandSpool(f.brand, s, f);
       f.spool = s;
       const r = filChange(f, w - s, { kind: 'weigh', grams: w });
       done(true); render();
@@ -3742,19 +3786,47 @@ function filWeighModal(id) {
     setTimeout(() => F.w.focus(), 30);
   });
 }
+function filBrandsModal() {   // Gewicht der leeren Spule je Marke ansehen und ändern – gilt dann für alle Spulen dieser Marke
+  const by = new Map();
+  for (const f of filsLive()) { const k = filBrandKey(f.brand); if (!k) continue; if (!by.has(k)) by.set(k, { name: f.brand.trim(), list: [] }); by.get(k).list.push(f); }
+  const rows = [...by.values()].sort((a, b) => cmp(a.name, b.name));
+  return askModal(`<h3>Leere Spulen je Marke</h3><p class="hint" style="margin-top:0">So viel wiegt die leere Spule. LifeVault schlägt es beim Wiegen und bei neuen Rollen dieser Marke vor. Ändern gilt für alle Spulen der Marke – der Bestand bleibt dabei gleich.</p><form>
+    <div class="card fil-brands">${rows.map((r, i) => {
+      const vals = [...new Set(r.list.map(x => numIn(x.spool)).filter(v => v != null))], cur = filBrandSpool(r.name);
+      return `<div class="row"><span class="grow"><b>${esc(r.name)}</b><small>${r.list.length} ${r.list.length === 1 ? 'Spule' : 'Spulen'}${vals.length > 1 ? ` · bisher ${vals.sort((a, b) => a - b).map(v => fmtG(v).replace(' ', '\u00a0')).join(' / ')}` : ''}</small></span>
+        <span class="fb-in"><input class="inp" name="b${i}" inputmode="decimal" autocomplete="off" value="${cur != null ? String(cur).replace('.', ',') : ''}" placeholder="?" aria-label="Leere Spule ${esc(r.name)} in Gramm"><span>g</span></span></div>`;
+    }).join('')}</div>
+    <p class="hint">Spulen ohne Marke stellst du einzeln unter „Bearbeiten“ ein.</p>
+    <div class="mact"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">Speichern</button></div></form>`,
+  (m, done) => {
+    const F = $('form', m);
+    F.onsubmit = ev => {
+      ev.preventDefault();
+      let n = 0, brands = 0;
+      for (const [i, r] of rows.entries()) {
+        const inp = F['b' + i], v = numIn(inp.value);
+        if (v == null || v === filBrandSpool(r.name)) continue;   // nur geänderte Zeilen – sonst gingen absichtlich andere Werte verloren
+        if (!(v > 0 && v < 1500)) { inp.focus(); return; }
+        const c = filSetBrandSpool(r.name, v); if (c) { n += c; brands++; }
+      }
+      done(true); render();
+      toast(n ? `Leere Spule übernommen: ${n} ${n === 1 ? 'Spule' : 'Spulen'}${brands > 1 ? ` in ${brands} Marken` : ''}` : 'Nichts geändert');
+    };
+  });
+}
 function filRenew(f) {
   return askModal(`<h3>Neue Rolle angefangen?</h3><p>„${esc(f.name)}“ wird wieder auf ${fmtG(filTotal(f))} gesetzt.</p><form>
     <label class="lbl">Volle neue Rolle wiegen (g) – optional</label><input class="inp" name="w" inputmode="decimal" autocomplete="off" placeholder="Waage zeigt …">
     <p class="hint">Ohne Tüte und Trockenbeutel. Dann stimmt das Gewicht der leeren Spule fürs spätere Nachwiegen${numIn(f.spool) != null ? ` (bisher ${fmtG(f.spool)})` : ''}.</p>
-    <p class="fil-after" data-res></p>
+    <p class="fil-after" data-res></p>${filBrandBox()}
     <div class="mact"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">Neue Rolle</button></div></form>`,
   (m, done) => {
     const F = $('form', m), res = $('[data-res]', m);
-    F.w.oninput = () => { const w = numIn(F.w.value), sp = w != null ? w - filTotal(f) : null; res.innerHTML = sp == null ? '' : sp > 0 && sp < 1500 ? `Leere Spule wiegt also <b>${fmtG(sp)}</b>.` : 'Das passt nicht zusammen – Waage und Etikett prüfen.'; res.classList.toggle('warn', sp != null && !(sp > 0 && sp < 1500)); };
+    F.w.oninput = () => { const w = numIn(F.w.value), sp = w != null ? w - filTotal(f) : null; res.innerHTML = sp == null ? '' : sp > 0 && sp < 1500 ? `Leere Spule wiegt also <b>${fmtG(sp)}</b>.` : 'Das passt nicht zusammen – Waage und Etikett prüfen.'; res.classList.toggle('warn', sp != null && !(sp > 0 && sp < 1500)); filBrandBoxUpd(m, f.brand, sp != null ? Math.round(sp) : null, f); };
     F.onsubmit = ev => {
       ev.preventDefault();
       const w = numIn(F.w.value);
-      if (w != null) { const sp = w - filTotal(f); if (!(sp > 0 && sp < 1500)) { F.w.focus(); return; } f.spool = Math.round(sp); }
+      if (w != null) { const sp = w - filTotal(f); if (!(sp > 0 && sp < 1500)) { F.w.focus(); return; } if (filBrandBoxOn(m)) filSetBrandSpool(f.brand, Math.round(sp), f); f.spool = Math.round(sp); }
       const before = filRest(f); f.rest = filTotal(f); f.archived = false;
       const t = f.todoId && byId('todos', f.todoId);
       if (t && !t.done) { t.done = true; t.doneAt = now(); touch('todos', t); }
@@ -3783,7 +3855,7 @@ function vFilament() {
   let h = `<div class="fil-sum"><span><b>${act.length}</b> ${act.length === 1 ? 'Spule' : 'Spulen'}</span><span><b>${fmtG(stock)}</b> auf Lager</span><span><b>${fmtG(month)}</b> diesen Monat verdruckt</span>${lowN ? `<span class="lowtxt"><b>${lowN}</b> fast leer</span>` : ''}</div>`;
   h += `<div class="fil-acts"><button class="btn primary" data-a="fil-use">${ic('minus')} Druck eintragen</button><button class="btn" data-a="fil-gcode">${ic('file')} G-Code</button></div>`;
   h += `<p class="hint fil-tip"><span class="mob">Am Handy: G-Code-Datei in der Datei-App teilen und LifeVault wählen.</span><span class="desk">Du kannst die G-Code-Datei auch einfach hierher ziehen.</span></p>`;
-  h += `<section><div class="sec-h"><h2>Spulen</h2><button class="btn small" data-a="fil-new">${ic('plus')} Spule</button></div>`;
+  h += `<section><div class="sec-h"><h2>Spulen</h2><span class="sec-btns">${all.some(f => (f.brand || '').trim()) ? `<button class="btn small ghost" data-a="fil-brands" title="Gewicht der leeren Spule je Marke">${ic('scale')} Leere Spulen</button>` : ''}<button class="btn small" data-a="fil-new">${ic('plus')} Spule</button></span></div>`;
   if (mats.length > 1) h += `<div class="chips fil-mats"><button class="chip btnlike ${!UI.filMat ? 'on' : ''}" data-a="fil-mat" data-v="">Alle</button>${mats.map(x => `<button class="chip btnlike ${UI.filMat === x ? 'on' : ''}" data-a="fil-mat" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
   h += shown.length ? `<div class="spools">${shown.map(filCard).join('')}</div>` : `<p class="hint">Keine Spule ${UI.filMat ? 'mit diesem Material' : 'aktiv'}.</p>`;
   if (arch.length) h += `<details class="more fil-arch"><summary>${ic('layers')} Ausgeblendet (${arch.length})</summary><div class="spools">${arch.map(filCard).join('')}</div></details>`;
@@ -3811,7 +3883,8 @@ function vFil(id) {
     <div class="stat"><small>Ø pro Druck</small><b>${avg != null ? fmtG(avg) : '–'}</b><span>${avg ? `reicht für ≈ ${Math.floor(filRest(f) / avg)}` : 'noch kein Druck'}</span></div>
     <div class="stat"><small>30 Tage</small><b>${fmtG(used30)}</b><span>verbraucht</span></div></div>`;
   h += `<section><div class="sec-h"><h2>Verlauf</h2></div>${logs.length ? `<div class="card">${logs.slice(0, 50).map((l, i) => filLogRow(l, i === 0)).join('')}</div>` : '<p class="hint">Noch nichts eingetragen.</p>'}</section>`;
-  const info = [['Leere Spule', numIn(f.spool) != null ? fmtG(f.spool) : '–'], ['Warnen ab', fmtG(filLowAt(f))], ['Durchmesser', `${String(f.dia || '1.75').replace('.', ',')} mm`], f.price ? ['Preis', f.price] : null, f.note ? ['Notiz', f.note] : null].filter(Boolean);
+  const sg = filSpoolGuess(f);
+  const info = [['Leere Spule', numIn(f.spool) != null ? fmtG(f.spool) : sg != null ? `${fmtG(sg)} (wie bei ${f.brand.trim()})` : '–'], ['Warnen ab', fmtG(filLowAt(f))], ['Durchmesser', `${String(f.dia || '1.75').replace('.', ',')} mm`], f.price ? ['Preis', f.price] : null, f.note ? ['Notiz', f.note] : null].filter(Boolean);
   h += `<section style="margin-top:20px"><div class="sec-h"><h2>Angaben</h2><button class="btn small" data-a="fil-edit" data-id="${f.id}">${ic('edit')} Bearbeiten</button></div><dl class="card pad fil-info">${info.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>`;
   return { title: f.name, back: '/filament', actions: `<button class="icon-btn" data-a="fil-menu" data-id="${f.id}" aria-label="Mehr">${ic('more')}</button>`, body: h };
 }
@@ -3824,6 +3897,7 @@ Object.assign(ACT, {
   'fil-renew': el => { const f = byId('filaments', el.dataset.id); if (f) filRenew(f); },
   'fil-undo': el => { const l = byId('filLog', el.dataset.id); if (l && filUndo(l)) { render(); toast('Eintrag zurückgenommen'); } },
   'fil-mat': el => { UI.filMat = el.dataset.v; render(); },
+  'fil-brands': () => filBrandsModal(),
   'fil-gcode': () => pickFile(file => filFromFile(file)),
   'fil-menu': el => {
     const f = byId('filaments', el.dataset.id); if (!f) return;

@@ -1,7 +1,12 @@
 // LifeVault-Erinnerungen per Web-Push – damit Erinnerungen auch bei geschlossener App ankommen.
 //
-// Läuft als GitHub Action im privaten Daten-Repo (lifevault-daten), etwa alle 30 Minuten
-// (Workflow .github/workflows/erinnerungen.yml dort). Arbeitsordner = Daten-Repo:
+// Läuft als GitHub Action im öffentlichen LifeVault-Repo (.github/workflows/erinnerungen.yml), dort sind
+// Actions kostenlos. cron-job.org stößt den Workflow alle 5 Minuten an, GitHubs Zeitplan ist nur Reserve.
+// Die Daten holt der Dienst über die GitHub-API aus dem privaten Daten-Repo (LV_REPO, LV_TOKEN = Schlüssel
+// nur für dieses Repo, Contents lesen/schreiben). Das Protokoll ist öffentlich: darum nur Zahlen, keine
+// Gerätenamen, Titel oder Dateiinhalte ausgeben.
+// Ohne LV_REPO liest er aus einem Ordner (LV_DIR, so lief er früher im Daten-Repo selbst; auch für Tests).
+// Dateien im Daten-Repo:
 //   data.json             Einträge der App (liest nur)
 //   push/vapid.json       Push-Schlüssel, legt die App beim ersten „Push aktivieren“ an (liest nur)
 //   push/geraete.json     Geräte mit Push-Abo, schreibt nur die App (liest nur)
@@ -19,7 +24,11 @@ import crypto from 'node:crypto';
 process.env.TZ = process.env.TZ || 'Europe/Berlin';   // Uhrzeiten der Erinnerungen sind deutsche Ortszeit
 
 const DIR = process.env.LV_DIR || process.cwd();
-const VORLAUF = 30 * 60e3;          // so viel früher darf eine Erinnerung raus (der Dienst läuft alle 30 Min.)
+const REPO = process.env.LV_REPO || '';            // z. B. Benschgo/lifevault-daten → Daten über die GitHub-API
+const TOKEN = process.env.LV_TOKEN || '';
+const BRANCH = process.env.LV_BRANCH || 'main';
+const OEFFENTLICH = !!REPO;                        // läuft im öffentlichen Repo: Protokoll ohne Namen und Inhalte
+const VORLAUF = (Number(process.env.LV_VORLAUF_MIN) || 30) * 60e3;   // so viel früher darf eine Erinnerung raus (≈ Abstand der Läufe)
 const NACHLAUF = 3 * 3600e3;        // verspätete oder ausgefallene Läufe holen bis zu 3 Std. nach
 const BEHALTEN = 60 * 864e5;        // Gesendet-Liste so lange aufheben (wie sv_notified in der App)
 const TTL = 12 * 3600;              // so lange hält der Push-Dienst die Nachricht vor, falls das Gerät offline ist
@@ -157,33 +166,79 @@ async function senden(geraet, nachricht, vapid, jwtCache) {
   return { ok: false, dauerhaft: false, info };                                                 // 429, 5xx: nächster Lauf versucht es noch mal
 }
 
-/* ---------- Ablauf ---------- */
-function lies(p, fallback) {
-  try { return JSON.parse(readFileSync(join(DIR, p), 'utf8')); }
-  catch (e) { if (e.code === 'ENOENT') return fallback; throw new Error(p + ' ist kaputt: ' + e.message); }
+/* ---------- Dateien: aus dem Ordner oder über die GitHub-API ---------- */
+async function api(method, pfad, body, accept) {
+  return fetch(`https://api.github.com/repos/${REPO}/contents/${pfad}` + (method === 'GET' ? `?ref=${encodeURIComponent(BRANCH)}` : ''), {
+    method,
+    headers: { Authorization: `Bearer ${TOKEN}`, Accept: accept || 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'lifevault-erinnerungen', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
 }
+const kaputt = (p, e) => new Error(p + ' ist kaputt' + (OEFFENTLICH ? '' : ': ' + e.message));   // öffentlich: keine Auszüge aus der Datei
+let statusSha = null;
+async function lies(p, fallback) {
+  if (!REPO) {
+    let text;
+    try { text = readFileSync(join(DIR, p), 'utf8'); } catch (e) { if (e.code === 'ENOENT') return fallback; throw e; }
+    try { return JSON.parse(text); } catch (e) { throw kaputt(p, e); }
+  }
+  const status = p === 'push/status.json';   // braucht die sha zum Zurückschreiben
+  const r = await api('GET', p, null, status ? 'application/vnd.github+json' : 'application/vnd.github.raw+json');
+  if (r.status === 404) return fallback;
+  if (r.status === 401 || r.status === 403) throw new Error(`GitHub lässt den Dienst nicht an ${p} (${r.status}) – Schlüssel DATEN_TOKEN abgelaufen oder ohne Zugriff aufs Daten-Repo?`);
+  if (!r.ok) throw new Error(`${p}: GitHub antwortet ${r.status}`);
+  let text;
+  if (status) { const j = await r.json(); statusSha = j.sha; text = Buffer.from(j.content || '', 'base64').toString('utf8'); }
+  else text = await r.text();
+  try { return JSON.parse(text); } catch (e) { throw kaputt(p, e); }
+}
+async function schreibeStatus(st) {
+  const text = JSON.stringify(st, null, 1) + '\n';
+  if (!REPO) { mkdirSync(join(DIR, 'push'), { recursive: true }); writeFileSync(join(DIR, 'push/status.json'), text); return; }
+  for (let versuch = 0; versuch < 2; versuch++) {
+    const r = await api('PUT', 'push/status.json', { message: 'Erinnerungen: Status', content: Buffer.from(text).toString('base64'), branch: BRANCH, ...(statusSha ? { sha: statusSha } : {}) });
+    if (r.ok) return;
+    if ((r.status === 409 || r.status === 422) && versuch === 0) {   // jemand anderes hat sie inzwischen geschrieben → aktuelle sha holen
+      const g = await api('GET', 'push/status.json'); statusSha = g.ok ? (await g.json()).sha : null; continue;
+    }
+    throw new Error(`push/status.json ließ sich nicht speichern (GitHub antwortet ${r.status})`);
+  }
+}
+
+/* ---------- Ablauf ---------- */
 const gueltig = g => g && typeof g.id === 'string' && /^https:\/\//.test(g.endpoint || '') && g.keys && g.keys.p256dh && g.keys.auth;
 const warn = m => console.log('::warning::' + m);
+const nameVon = (g, i) => OEFFENTLICH ? `Gerät ${i + 1}` : `Gerät „${g.name || g.id}“`;
 
 export async function main(jetzt = Number(process.env.LV_NOW) || Date.now()) {
-  const geraete = ((lies('push/geraete.json', {}) || {}).geraete || []).filter(gueltig);
+  if (REPO && !TOKEN) throw new Error('LV_TOKEN fehlt (Secret DATEN_TOKEN)');
+  if (REPO) {   // private Repos antworten ohne Zugriff mit 404 – sonst sähe das aus wie „kein Gerät“
+    const r = await fetch(`https://api.github.com/repos/${REPO}`, { headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'lifevault-erinnerungen' } });
+    if (!r.ok) throw new Error(`Kein Zugriff aufs Daten-Repo (GitHub antwortet ${r.status}) – Secret DATEN_TOKEN abgelaufen, ohne Zugriff auf ${REPO} oder Name falsch?`);
+  }
+  const alt = await lies('push/status.json', null);
+  if (!REPO && alt && alt.dienst === 'oeffentlich' && !process.env.LV_ERZWINGEN) {   // alter Workflow im Daten-Repo: nichts doppelt senden
+    warn('Der Erinnerungs-Dienst läuft jetzt im LifeVault-Repo. Diesen Workflow im Daten-Repo bitte deaktivieren (Actions → Erinnerungen → … → Disable workflow).');
+    return { gesendet: 0, still: true };
+  }
+  const geraete = (((await lies('push/geraete.json', {})) || {}).geraete || []).filter(gueltig);
   if (!geraete.length) { console.log('Kein Gerät hat Push aktiviert – nichts zu tun.'); return { gesendet: 0 }; }
-  const vapid = lies('push/vapid.json', null);
+  const vapid = await lies('push/vapid.json', null);
   if (!vapid || !vapid.publicKey || !vapid.jwk || !vapid.jwk.d) throw new Error('push/vapid.json fehlt oder ist unvollständig – in LifeVault unter Optionen Push neu aktivieren');
-  const alt = lies('push/status.json', null);
   const erstlauf = !alt;
   const st = { v: 1, gesendet: {}, tot: {}, test: {} };
   if (alt) for (const k of ['gesendet', 'tot', 'test']) if (alt[k] && typeof alt[k] === 'object') st[k] = alt[k];
+  if (REPO) st.dienst = 'oeffentlich'; else if (alt && alt.dienst) st.dienst = alt.dienst;
   const iso = new Date(jetzt).toISOString();
-  let geaendert = erstlauf, nGesendet = 0, nTest = 0, nFehler = 0;
+  let geaendert = erstlauf || (alt && alt.dienst) !== st.dienst, nGesendet = 0, nTest = 0, nFehler = 0;
   const jwtCache = new Map();
   const aktive = () => geraete.filter(g => !st.tot[endpunktId(g.endpoint)]);
 
   async function anAlle(liste, nachricht) {
     const res = await Promise.all(liste.map(async g => {
-      const r = await senden(g, nachricht, vapid, jwtCache);
-      if (r.tot) { st.tot[endpunktId(g.endpoint)] = iso; geaendert = true; console.log(`Gerät „${g.name || g.id}“ ist nicht mehr erreichbar (Abo abgelaufen) – wird übersprungen, bis es Push neu aktiviert.`); }
-      else if (!r.ok) { nFehler++; warn(`Gerät „${g.name || g.id}“: ${r.info}`); }
+      const r = await senden(g, nachricht, vapid, jwtCache), wer = nameVon(g, geraete.indexOf(g));
+      if (r.tot) { st.tot[endpunktId(g.endpoint)] = iso; geaendert = true; console.log(`${wer} ist nicht mehr erreichbar (Abo abgelaufen) – wird übersprungen, bis es Push neu aktiviert.`); }
+      else if (!r.ok) { nFehler++; warn(`${wer}: ${r.info}`); }
       return r;
     }));
     return { einer: res.some(r => r.ok), erledigt: res.every(r => r.ok || r.dauerhaft) };
@@ -198,7 +253,7 @@ export async function main(jetzt = Number(process.env.LV_NOW) || Date.now()) {
   }
 
   // 2. Fällige Erinnerungen
-  const data = lies('data.json', null);
+  const data = await lies('data.json', null);
   for (const e of data ? erinnerungen(data, jetzt) : []) {
     if (st.gesendet[e.key] || e.ts > jetzt + VORLAUF) continue;
     if (erstlauf && e.ts <= jetzt) { st.gesendet[e.key] = iso; continue; }   // beim allerersten Lauf nichts Altes nachschicken
@@ -217,10 +272,7 @@ export async function main(jetzt = Number(process.env.LV_NOW) || Date.now()) {
   const ids = new Set(geraete.map(g => g.id));
   for (const k of Object.keys(st.test)) if (!ids.has(k)) { delete st.test[k]; geaendert = true; }
 
-  if (geaendert) {
-    mkdirSync(join(DIR, 'push'), { recursive: true });
-    writeFileSync(join(DIR, 'push/status.json'), JSON.stringify(st, null, 1) + '\n');
-  }
+  if (geaendert) await schreibeStatus(st);
   console.log(`${aktive().length} von ${geraete.length} Gerät(en) erreichbar · ${nGesendet} Erinnerung(en) gesendet` +
     (nTest ? ` · ${nTest} Test(s)` : '') + (nFehler ? ` · ${nFehler} Fehler` : '') + (erstlauf ? ' · erster Lauf' : ''));
   return { gesendet: nGesendet, tests: nTest, fehler: nFehler, erstlauf };

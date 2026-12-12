@@ -1,0 +1,36 @@
+# LifeVault-Erinnerungen per Push, auch wenn die App zu ist.
+# Läuft hier im öffentlichen Repo, weil GitHub Actions in öffentlichen Repos nichts kostet.
+# cron-job.org stößt den Workflow alle 5 Minuten an (workflow_dispatch); der Zeitplan unten ist nur Reserve,
+# falls cron-job.org einmal ausfällt (GitHubs Zeitplan allein ist zu unzuverlässig).
+# Der Dienst (dienst/erinnerungen.mjs) liest die Daten über die GitHub-API aus dem privaten Daten-Repo.
+# Secret DATEN_TOKEN: fein eingestellter Schlüssel nur für lifevault-daten, „Contents: Read and write“.
+# Das Protokoll ist öffentlich – der Dienst schreibt deshalb nur Zahlen hinein, keine Namen oder Texte.
+name: Erinnerungen
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23,53 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: erinnerungen
+  cancel-in-progress: false
+
+jobs:
+  senden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Erinnerungen senden
+        env:
+          LV_REPO: ${{ github.repository_owner }}/lifevault-daten
+          LV_TOKEN: ${{ secrets.DATEN_TOKEN }}
+          LV_VORLAUF_MIN: '4'
+          DIENST_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/dienst/erinnerungen.mjs
+        run: |
+          if [ -z "$LV_TOKEN" ]; then echo "::notice::Secret DATEN_TOKEN fehlt noch – siehe CLAUDE.md, Abschnitt Push-Erinnerungen."; exit 0; fi
+          curl -fsSL "$DIENST_URL" -o erinnerungen.mjs
+          node erinnerungen.mjs
