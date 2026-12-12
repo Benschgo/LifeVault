@@ -523,6 +523,15 @@ button.stat:hover{border-color:var(--accent);border-top-color:var(--tone,var(--a
 .fil-acts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
 .sec-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .st-chips{margin:8px 0 2px}
+.sp-need{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:1px 7px 1px 5px;border-radius:var(--radius-s);border:1px solid var(--line);border-left:3px solid var(--accent);font-family:var(--font-d);font-size:.78rem;color:var(--text);width:max-content;max-width:100%}
+.sp-need svg{width:13px;height:13px}
+.needtxt{color:var(--accent)}
+.fil-needcard{display:flex;align-items:center;gap:12px;margin:0 0 12px;border-left:3px solid var(--accent)}
+.fil-needcard .ico{color:var(--accent);flex:none}.fil-needcard .grow{min-width:0;flex:1}.fil-needcard small{display:block;color:var(--muted);margin-top:2px}
+.fil-needcard .btn{flex:none}
+@media (max-width:420px){.fil-needcard{flex-wrap:wrap}.fil-needcard .btn{flex:1 1 100%}}
+.fil-needbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px;padding:8px 10px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--radius-s);font-size:.92rem}
+.fil-needbox[hidden]{display:none}.fil-needbox svg{color:var(--accent);flex:none}.fil-needbox span{flex:1 1 160px}
 .st-brand{margin:14px 0 0}.st-brand .sec-h{margin-bottom:6px}.st-brand h4,.st-add h4{margin:0;font-family:var(--font-d);font-size:1rem}
 .st-row{gap:8px}.st-row>.inp{flex:1 1 auto;min-width:0}
 .st-known{margin-top:8px;align-items:center}.st-known .muted{font-size:.88rem;margin-right:2px}
@@ -3455,7 +3464,7 @@ function filCard(f) {
   const low = filIsLow(f);
   return `<div class="card spool${low ? ' low' : ''}${f.archived ? ' arch' : ''}" style="--fc:${filColor(f)}" data-a="nav" data-to="/fil/${f.id}">
     ${spoolSVG(f)}
-    <div class="sp-t"><b>${esc(f.name)}</b><small>${esc([f.material, f.brand].filter(Boolean).join(' · ') || ' ')}</small>
+    <div class="sp-t"><b>${esc(f.name)}</b><small>${esc([f.material, f.brand].filter(Boolean).join(' · ') || ' ')}</small>${f.unweighed && !f.archived ? `<span class="sp-need">${ic('scale')} Noch wiegen</span>` : ''}
       <div class="sp-g"><span class="${low ? 'lowtxt' : ''}">${fmtG(filRest(f))}</span><small> von ${fmtG(filTotal(f))}</small></div>
       <div class="bar"><i style="width:${(filPct(f) * 100).toFixed(1)}%"></i></div></div>
     ${f.archived ? '' : `<div class="sp-btns"><button class="icon-btn" data-a="fil-use" data-id="${f.id}" aria-label="Druck eintragen" title="Druck eintragen">${ic('minus')}</button><button class="icon-btn" data-a="fil-weigh" data-id="${f.id}" aria-label="Spule wiegen" title="Spule wiegen">${ic('scale')}</button></div>`}
@@ -3481,7 +3490,9 @@ function filUndo(l) {   // nur der jüngste Eintrag einer Spule, sonst stimmt de
   if (!l || l.deleted) return false;
   const f = byId('filaments', l.filamentId); if (!f) return false;
   if (filLogs(f.id)[0] !== l) { toast('Nur der letzte Eintrag lässt sich zurücknehmen', 'err'); return false; }
-  f.rest = +l.before || 0; touch('filaments', f);
+  f.rest = +l.before || 0;
+  if (l.prev) { f.spool = l.prev.spool ?? null; f.unweighed = !!l.prev.unweighed; }   // Wiegen / Neue Rolle: Leergewicht und „noch wiegen“ wie vorher
+  touch('filaments', f);
   l.trashHide = true; del('filLog', l);
   return true;
 }
@@ -3689,7 +3700,7 @@ function filModal(id) {
         else if (r != null) { rest = Math.max(0, r); spool = s; }
         else { (w == null ? F.wopen : F.sopen).focus(); return; }
       }
-      const n = add('filaments', { ...props, spool, rest: Math.round(rest * 10) / 10, archived: false, todoId: '' });
+      const n = add('filaments', { ...props, spool, rest: Math.round(rest * 10) / 10, archived: false, todoId: '', ...(st === 'new' && !weighed ? { unweighed: true } : {}) });
       add('filLog', { filamentId: n.id, date: today(), kind: 'new', before: 0, after: n.rest, grams: n.rest, label: weighed ? 'Spule angelegt (gewogen)' : 'Spule angelegt' });
       filCheckLow(n);
       done(true); go('/fil/' + n.id);
@@ -3709,6 +3720,7 @@ function filUseModal(preset = {}) {
     <label class="lbl">Was hast du gedruckt?</label><input class="inp" name="label" autocomplete="off" placeholder="z. B. Halter für die Wand">
     <div class="fil-gc"><button type="button" class="btn small" data-gc>${ic('file')} Aus G-Code lesen</button><span class="hint" data-gcinfo></span></div>
     <p class="fil-after" data-after></p>
+    <div class="fil-needbox" data-need hidden>${ic('scale')}<span>Diese Rolle ist noch nicht gewogen – am besten vor dem ersten Druck.</span><button type="button" class="btn small" data-weighfirst>Erst wiegen</button></div>
     <div class="mact"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">Eintragen</button></div></form>`,
   (m, done) => {
     const F = $('form', m), inf = $('[data-gcinfo]', m), after = $('[data-after]', m);
@@ -3728,7 +3740,9 @@ function filUseModal(preset = {}) {
       const r = filRest(f) - (g || 0), warn = g > 0 && r <= filLowAt(f);
       after.innerHTML = g > 0 ? `Danach noch <b>${fmtG(Math.max(0, r))}</b> auf der Spule${r < 0 ? ' (mehr, als drauf war)' : warn ? ' – fast leer' : ''}` : `Auf der Spule: <b>${fmtG(filRest(f))}</b>`;
       after.classList.toggle('warn', warn);
+      $('[data-need]', m).hidden = !f.unweighed;
     };
+    $('[data-weighfirst]', m).onclick = () => { const f = cur(); done(null); if (f) filWeighModal(f.id); };
     F.fil.onchange = () => { if (info && info.grams == null && info.meters != null) apply(); upd(); };
     F.g.oninput = upd;
     $('[data-gc]', m).onclick = () => pickFile(async file => {
@@ -3752,8 +3766,35 @@ function filUseModal(preset = {}) {
     setTimeout(() => (F.g.value ? F.label : F.g).focus(), 30);
   });
 }
-function filWeighModal(id) {
+function filFirstWeighModal(f) {   // neue Rolle zum ersten Mal wiegen: Bestand ist bekannt (volle Rolle minus Drucke) → Leergewicht = Waage − Bestand
+  return askModal(`<h3>Neue Rolle wiegen</h3><p class="hint" style="margin-top:0">Leg die Rolle ohne Tüte und Trockenbeutel auf die Küchenwaage. LifeVault rechnet aus, was die leere Spule wiegt – das braucht es später zum Nachwiegen.</p><form>
+    <label class="lbl">Waage zeigt (g)</label><input class="inp" name="w" inputmode="decimal" autocomplete="off">
+    <p class="fil-after" data-res>Auf der Spule: <b>${fmtG(filRest(f))}</b>${filRest(f) < filTotal(f) ? ' (volle Rolle minus eingetragene Drucke)' : ''}</p>
+    <div class="mact"><button type="button" class="btn ghost" data-other style="margin-right:auto">Leergewicht ist bekannt</button><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">Übernehmen</button></div></form>`,
+  (m, done) => {
+    const F = $('form', m), res = $('[data-res]', m), rest = filRest(f);
+    F.w.oninput = () => {
+      const w = numIn(F.w.value), sp = w != null ? w - rest : null;
+      res.innerHTML = sp == null ? `Auf der Spule: <b>${fmtG(rest)}</b>` : sp > 0 && sp < 1500 ? `Leere Spule wiegt also <b>${fmtG(sp)}</b>. Auf der Spule: ${fmtG(rest)}.` : 'Das passt nicht zusammen – Waage und Etikett prüfen.';
+      res.classList.toggle('warn', sp != null && !(sp > 0 && sp < 1500));
+    };
+    $('[data-other]', m).onclick = () => { done(null); filWeighModal(f.id, true); };
+    F.onsubmit = ev => {
+      ev.preventDefault();
+      const w = numIn(F.w.value), sp = w != null ? w - rest : null;
+      if (!(sp > 0 && sp < 1500)) { F.w.focus(); return; }
+      const prev = { spool: numIn(f.spool), unweighed: true };
+      f.spool = Math.round(sp); f.unweighed = false;
+      const r = filChange(f, rest, { kind: 'weigh', grams: w, prev });
+      done(true); render();
+      toast(`${f.name}: leere Spule ${fmtG(f.spool)} gemerkt`, '', { label: 'Rückgängig', fn: () => { filUndoChange(r); render(); } });
+    };
+    setTimeout(() => F.w.focus(), 30);
+  });
+}
+function filWeighModal(id, normal) {
   const f = byId('filaments', id); if (!f) return;
+  if (f.unweighed && !normal) return filFirstWeighModal(f);
   const sg = filSpoolGuess(f), guessed = sg != null && numIn(f.spool) == null, many = numIn(f.spool) == null && spoolTypesOf(f.brand).length > 1;
   return askModal(`<h3>Spule wiegen</h3><p class="hint" style="margin-top:0">Leg die Spule mit dem Filament auf die Küchenwaage.</p><form>
     <div class="two"><div><label class="lbl">Waage zeigt (g)</label><input class="inp" name="w" inputmode="decimal" autocomplete="off"></div>
@@ -3771,8 +3812,9 @@ function filWeighModal(id) {
       ev.preventDefault();
       const w = numIn(F.w.value), s = numIn(F.s.value);
       if (w == null) { F.w.focus(); return; } if (s == null) { F.s.focus(); return; }
-      f.spool = s;
-      const r = filChange(f, w - s, { kind: 'weigh', grams: w });
+      const prev = { spool: numIn(f.spool), unweighed: !!f.unweighed };
+      f.spool = s; f.unweighed = false;
+      const r = filChange(f, w - s, { kind: 'weigh', grams: w, prev });
       done(true); render();
       toast(`${f.name}: ${fmtG(filRest(f))} drauf${r.t ? ' · Nachkauf-Aufgabe angelegt' : ''}`, '', { label: 'Rückgängig', fn: () => { filUndoChange(r); render(); } });
     };
@@ -3831,7 +3873,7 @@ function filSpoolsModal(pre) {   // Leergewichte je Marke merken – mehrere pro
 function filRenew(f) {
   return askModal(`<h3>Neue Rolle angefangen?</h3><p>„${esc(f.name)}“ wird wieder auf ${fmtG(filTotal(f))} gesetzt.</p><form>
     <label class="lbl">Volle neue Rolle wiegen (g) – optional</label><input class="inp" name="w" inputmode="decimal" autocomplete="off" placeholder="Waage zeigt …">
-    <p class="hint">Ohne Tüte und Trockenbeutel. Dann stimmt das Gewicht der leeren Spule fürs spätere Nachwiegen${numIn(f.spool) != null ? ` (bisher ${fmtG(f.spool)})` : ''}.</p>
+    <p class="hint">Ohne Tüte und Trockenbeutel. Dann stimmt das Gewicht der leeren Spule fürs spätere Nachwiegen${numIn(f.spool) != null ? ` (bisher ${fmtG(f.spool)})` : ''}. Ohne Waage wird die Rolle als „Noch wiegen“ markiert.</p>
     <p class="fil-after" data-res></p>
     <div class="mact"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn primary">Neue Rolle</button></div></form>`,
   (m, done) => {
@@ -3840,13 +3882,14 @@ function filRenew(f) {
 
     F.onsubmit = ev => {
       ev.preventDefault();
-      const w = numIn(F.w.value);
+      const w = numIn(F.w.value), prev = { spool: numIn(f.spool), unweighed: !!f.unweighed };
       if (w != null) { const sp = w - filTotal(f); if (!(sp > 0 && sp < 1500)) { F.w.focus(); return; } f.spool = Math.round(sp); }
+      f.unweighed = w == null;   // ungewogen → vor dem ersten Druck wiegen
       const before = filRest(f); f.rest = filTotal(f); f.archived = false;
       const t = f.todoId && byId('todos', f.todoId);
       if (t && !t.done) { t.done = true; t.doneAt = now(); touch('todos', t); }
       f.todoId = ''; touch('filaments', f);
-      add('filLog', { filamentId: f.id, date: today(), kind: 'new', before, after: f.rest, grams: f.rest, label: w != null ? 'Neue Rolle (gewogen)' : 'Neue Rolle' });
+      add('filLog', { filamentId: f.id, date: today(), kind: 'new', before, after: f.rest, grams: f.rest, label: w != null ? 'Neue Rolle (gewogen)' : 'Neue Rolle', prev });
       done(true); render(); toast(`${f.name}: neue Rolle mit ${fmtG(f.rest)}${t && t.done ? ' · Nachkauf-Aufgabe abgehakt' : ''}`);
     };
     setTimeout(() => F.w.focus(), 30);
@@ -3867,7 +3910,7 @@ function vFilament() {
   const shown = act.filter(f => !UI.filMat || f.material === UI.filMat);
   const lowN = act.filter(filIsLow).length, stock = act.reduce((n, f) => n + filRest(f), 0);
   const m0 = today().slice(0, 7), month = live('filLog').filter(l => (l.date || '').startsWith(m0)).reduce((n, l) => n + filUsed(l), 0);
-  let h = `<div class="fil-sum"><span><b>${act.length}</b> ${act.length === 1 ? 'Spule' : 'Spulen'}</span><span><b>${fmtG(stock)}</b> auf Lager</span><span><b>${fmtG(month)}</b> diesen Monat verdruckt</span>${lowN ? `<span class="lowtxt"><b>${lowN}</b> fast leer</span>` : ''}</div>`;
+  let h = `<div class="fil-sum"><span><b>${act.length}</b> ${act.length === 1 ? 'Spule' : 'Spulen'}</span><span><b>${fmtG(stock)}</b> auf Lager</span><span><b>${fmtG(month)}</b> diesen Monat verdruckt</span>${lowN ? `<span class="lowtxt"><b>${lowN}</b> fast leer</span>` : ''}${act.some(f => f.unweighed) ? `<span class="needtxt"><b>${act.filter(f => f.unweighed).length}</b> noch wiegen</span>` : ''}</div>`;
   h += `<div class="fil-acts"><button class="btn primary" data-a="fil-use">${ic('minus')} Druck eintragen</button><button class="btn" data-a="fil-gcode">${ic('file')} G-Code</button></div>`;
   h += `<p class="hint fil-tip"><span class="mob">Am Handy: G-Code-Datei in der Datei-App teilen und LifeVault wählen.</span><span class="desk">Du kannst die G-Code-Datei auch einfach hierher ziehen.</span></p>`;
   h += `<section><div class="sec-h"><h2>Spulen</h2><span class="sec-btns"><button class="btn small ghost" data-a="fil-spools" title="Gewichte der leeren Spulen je Marke">${ic('scale')} Leere Spulen</button><button class="btn small" data-a="fil-new">${ic('plus')} Spule</button></span></div>`;
@@ -3893,6 +3936,7 @@ function vFil(id) {
   let h = `<div class="card fil-hero${low ? ' low' : ''}" style="--fc:${filColor(f)}">${spoolSVG(f, 108, true)}
     <div class="fh-t"><b class="fh-g">${fmtG(filRest(f))}</b><small>von ${fmtG(filTotal(f))}${low ? ' · fast leer' : ''}</small>
       <div class="chips" style="margin-top:8px">${f.material ? `<span class="tag">${esc(f.material)}</span>` : ''}${f.brand ? `<span class="tag">${esc(f.brand)}</span>` : ''}${f.archived ? '<span class="tag">ausgeblendet</span>' : ''}</div></div></div>`;
+  if (f.unweighed && !f.archived) h += `<div class="card pad fil-needcard"><span class="ico">${ic('scale')}</span><div class="grow"><b>Noch nicht gewogen</b><small>Leg die neue Rolle vor dem ersten Druck einmal auf die Waage – dann kennt LifeVault das Gewicht der leeren Spule.</small></div><button class="btn primary small" data-a="fil-weigh" data-id="${f.id}">Jetzt wiegen</button></div>`;
   h += `<div class="fil-acts"><button class="btn primary" data-a="fil-use" data-id="${f.id}">${ic('minus')} Druck</button><button class="btn" data-a="fil-weigh" data-id="${f.id}">${ic('scale')} Wiegen</button><button class="btn" data-a="fil-renew" data-id="${f.id}">${ic('refresh')} Neue Rolle</button>${f.shop ? `<a class="btn" href="${esc(filShopUrl(f.shop))}" target="_blank" rel="noopener">${ic('open')} Nachkaufen</a>` : ''}</div>`;
   h += `<div class="stats"><div class="stat"><small>Drucke</small><b>${prints.length}</b><span>diese Rolle</span></div>
     <div class="stat"><small>Ø pro Druck</small><b>${avg != null ? fmtG(avg) : '–'}</b><span>${avg ? `reicht für ≈ ${Math.floor(filRest(f) / avg)}` : 'noch kein Druck'}</span></div>
