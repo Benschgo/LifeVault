@@ -72,6 +72,7 @@ Bisherige Versionen zur Orientierung:
 | 3.8.0 | 04.12.2026 | mittel | „Werkstatt“ statt „Filament“: Reiter Filament, Bauteile (Regal-Layout mit nummerierten Schubladen, Suche mit Schublade, Bestand für Claude) und 3D-Druck (Stick-Ordner einlesen, Vorschaubilder, Status, Dateien, Fotos) |
 | 3.9.0 | 12.12.2026 | mittel | 3D-Druck als Bibliothek am PC: Unterkategorien, Projektordner, gleiche Namen = ein Projekt (3MF + G-Code + Anleitung), „Noch einsortieren“ (_Eingang), Ender-Schild für G-Codes, alte Einträge aufgeräumt; am Windows-PC „Ordner öffnen“, „Im Slicer öffnen“, „Am Ender drucken“ über den PC-Helfer, „Für Claude zum Slicen“ |
 | 3.10.0 | 12.12.2026 | mittel | Erinnerungen pünktlich: Dienst läuft im öffentlichen Repo, cron-job.org alle 5 Minuten; Filament: leere Spule je Marke ändern („Leere Spulen“, Haken für alle Spulen der Marke), Warnen ab 100 g |
+| 3.11.0 | 12.12.2026 | mittel | Leere Spulen: mehrere Leergewichte je Marke (z. B. Pappe/Plastik) zum Auswählen bei angebrochenen Rollen, nichts wird mehr auf andere Spulen übertragen; neue Rollen werden gewogen |
 
 Ohne eigene Nummer: der zweite Upload am 24.09. (dieselben Dateien noch einmal) und die Claude-Code-Einrichtung am 16.11. (an der App hat sich nichts geändert). Neue Versionen hier unten in der Tabelle ergänzen.
 
