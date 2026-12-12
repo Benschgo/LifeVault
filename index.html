@@ -3432,7 +3432,8 @@ const filRest = f => Math.max(0, filNum(f.rest, 0));
 // beim Bearbeiten (lowV: 2 = neuer Standard bzw. selbst eingestellt).
 const filLowAt = f => { const n = filNum(f.low, FIL_LOW); return !f.lowV && n === 150 ? FIL_LOW : n; };
 const filPct = f => filTotal(f) > 0 ? Math.max(0, Math.min(1, filRest(f) / filTotal(f))) : 0;
-const filIsLow = f => !f.archived && filRest(f) <= filLowAt(f);
+const filStock = f => Math.max(0, Math.floor(numIn(f.stock) || 0));   // volle Rollen auf Lager (optional, alte Spulen: 0)
+const filIsLow = f => !f.archived && filRest(f) <= filLowAt(f) && !filStock(f);   // mit Rolle auf Lager nie „fast leer“
 const filColor = f => /^#[0-9a-f]{6}$/i.test(f.color || '') ? f.color : '#888888';
 const filsLive = () => live('filaments');
 const filsActive = () => filsLive().filter(f => !f.archived).sort((a, b) => (filIsLow(b) - filIsLow(a)) || cmp(a.name, b.name));
@@ -3480,6 +3481,14 @@ function filCheckLow(f) {   // fast leer → einmal eine Aufgabe „Nachkaufen�
   f.todoId = t.id; touch('filaments', f);
   return t;
 }
+function filSetStock(f, n) {   // Lager 0 → mehr: offene Nachkauf-Aufgabe abhaken; mehr → 0: ggf. jetzt Nachkauf-Aufgabe
+  const before = filStock(f), v = Math.max(0, Math.min(99, Math.floor(numIn(n) || 0)));
+  let t = null, done = null;
+  f.stock = v; touch('filaments', f);
+  if (!before && v) { const o = f.todoId && byId('todos', f.todoId); if (o && !o.done) { o.done = true; o.doneAt = now(); touch('todos', o); done = o; } }
+  else if (before && !v) t = filCheckLow(f);
+  return { t, done };
+}
 function filChange(f, rest, log) {
   const before = filRest(f);
   f.rest = Math.max(0, Math.round(rest * 10) / 10); touch('filaments', f);
@@ -3491,7 +3500,7 @@ function filUndo(l) {   // nur der jüngste Eintrag einer Spule, sonst stimmt de
   const f = byId('filaments', l.filamentId); if (!f) return false;
   if (filLogs(f.id)[0] !== l) { toast('Nur der letzte Eintrag lässt sich zurücknehmen', 'err'); return false; }
   f.rest = +l.before || 0;
-  if (l.prev) { f.spool = l.prev.spool ?? null; f.unweighed = !!l.prev.unweighed; }   // Wiegen / Neue Rolle: Leergewicht und „noch wiegen“ wie vorher
+  if (l.prev) { f.spool = l.prev.spool ?? null; f.unweighed = !!l.prev.unweighed; if ('stock' in l.prev) f.stock = l.prev.stock; }   // Wiegen / Neue Rolle: Leergewicht und „noch wiegen“ wie vorher
   touch('filaments', f);
   l.trashHide = true; del('filLog', l);
   return true;
@@ -3882,15 +3891,16 @@ function filRenew(f) {
 
     F.onsubmit = ev => {
       ev.preventDefault();
-      const w = numIn(F.w.value), prev = { spool: numIn(f.spool), unweighed: !!f.unweighed };
+      const w = numIn(F.w.value), prev = { spool: numIn(f.spool), unweighed: !!f.unweighed, stock: filStock(f) };
       if (w != null) { const sp = w - filTotal(f); if (!(sp > 0 && sp < 1500)) { F.w.focus(); return; } f.spool = Math.round(sp); }
       f.unweighed = w == null;   // ungewogen → vor dem ersten Druck wiegen
+      if (prev.stock) f.stock = prev.stock - 1;   // die neue Rolle kommt aus dem Lager
       const before = filRest(f); f.rest = filTotal(f); f.archived = false;
       const t = f.todoId && byId('todos', f.todoId);
       if (t && !t.done) { t.done = true; t.doneAt = now(); touch('todos', t); }
       f.todoId = ''; touch('filaments', f);
       add('filLog', { filamentId: f.id, date: today(), kind: 'new', before, after: f.rest, grams: f.rest, label: w != null ? 'Neue Rolle (gewogen)' : 'Neue Rolle', prev });
-      done(true); render(); toast(`${f.name}: neue Rolle mit ${fmtG(f.rest)}${t && t.done ? ' · Nachkauf-Aufgabe abgehakt' : ''}`);
+      done(true); render(); toast(`${f.name}: neue Rolle mit ${fmtG(f.rest)}${prev.stock ? ` · noch ${filStock(f)} auf Lager` : ''}${t && t.done ? ' · Nachkauf-Aufgabe abgehakt' : ''}`);
     };
     setTimeout(() => F.w.focus(), 30);
   });
