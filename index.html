@@ -3491,11 +3491,12 @@ function filCheckLow(f) {   // fast leer → einmal eine Aufgabe „Nachkaufen�
 }
 function filSetStock(f, n) {   // Lager 0 → mehr: offene Nachkauf-Aufgabe abhaken; mehr → 0: ggf. jetzt Nachkauf-Aufgabe
   const before = filStock(f), v = Math.max(0, Math.min(99, Math.floor(numIn(n) || 0)));
-  let t = null, done = null;
   f.stock = v; touch('filaments', f);
-  if (!before && v) { const o = f.todoId && byId('todos', f.todoId); if (o && !o.done) { o.done = true; o.doneAt = now(); touch('todos', o); done = o; } }
-  else if (before && !v) t = filCheckLow(f);
-  return { t, done };
+  return { t: before && !v ? filCheckLow(f) : null, done: !before && v ? filTickBuy(f) : null };
+}
+function filTickBuy(f) {   // offene Nachkauf-Aufgabe abhaken (Rolle ist jetzt da)
+  const o = f.todoId && byId('todos', f.todoId); if (!o || o.done) return null;
+  o.done = true; o.doneAt = now(); touch('todos', o); return o;
 }
 function filChange(f, rest, log) {
   const before = filRest(f);
@@ -3508,7 +3509,7 @@ function filUndo(l) {   // nur der jüngste Eintrag einer Spule, sonst stimmt de
   const f = byId('filaments', l.filamentId); if (!f) return false;
   if (filLogs(f.id)[0] !== l) { toast('Nur der letzte Eintrag lässt sich zurücknehmen', 'err'); return false; }
   f.rest = +l.before || 0;
-  if (l.prev) { f.spool = l.prev.spool ?? null; f.unweighed = !!l.prev.unweighed; if ('stock' in l.prev) f.stock = l.prev.stock; }   // Wiegen / Neue Rolle: Leergewicht und „noch wiegen“ wie vorher
+  if (l.prev) { f.spool = l.prev.spool ?? null; f.unweighed = !!l.prev.unweighed; if (l.kind === 'new' && l.prev.stock > 0) f.stock = Math.min(99, filStock(f) + 1); }   // Rolle zurück ins Lager (−/+ danach bleiben gültig)   // Wiegen / Neue Rolle: Leergewicht und „noch wiegen“ wie vorher
   touch('filaments', f);
   l.trashHide = true; del('filLog', l);
   return true;
@@ -3704,11 +3705,13 @@ function filModal(id) {
       const props = { name, material: F.mat.value, brand: F.brand.value.trim(), color, total: t, low: numIn(F.low.value) ?? FIL_LOW, lowV: 2, price: F.price.value.trim(), dia: F.dia.value, shop: F.shop.value.trim(), note: F.note.value.trim() };
       if (f) {
         const restIn = numIn(F.rest.value), nr = restIn == null ? filRest(f) : Math.max(0, restIn);
+        const sb = filStock(f);
         Object.assign(f, props, { spool: numIn(F.spool.value) });
-        const sr = ns !== filStock(f) ? filSetStock(f, ns) : {};
-        if (sr.t || sr.done) toast(`${f.name}: Nachkauf-Aufgabe ${sr.t ? 'angelegt' : 'abgehakt'}`);
-        if (nr !== filRest(f)) filChange(f, nr, { kind: 'fix', grams: nr, label: 'Von Hand geändert' });
-        else { touch('filaments', f); filCheckLow(f); }
+        if (ns !== sb) f.stock = ns;
+        // Nachkauf-Aufgabe nach dem Endstand (Lager und Rest zusammen), nicht nach einem Zwischenstand
+        const lt = nr !== filRest(f) ? filChange(f, nr, { kind: 'fix', grams: nr, label: 'Von Hand geändert' }).t : (touch('filaments', f), filCheckLow(f));
+        const ld = !sb && ns ? filTickBuy(f) : null;
+        if (lt || ld) toast(`${f.name}: Nachkauf-Aufgabe ${lt ? 'angelegt' : 'abgehakt'}`);
         done(true); render(); return;
       }
       let rest = t, spool = null, weighed = false;
@@ -3737,8 +3740,8 @@ function filUseModal(preset = {}) {
   return askModal(`<h3>Druck eintragen</h3><form>
     <label class="lbl">Spule</label><select class="inp" name="fil">${act.map(f => `<option value="${f.id}" ${f === sel ? 'selected' : ''}>${esc(f.name)} – noch ${esc(fmtG(filRest(f)))}</option>`).join('')}</select>
     <div class="two"><div><label class="lbl">Verbraucht (g)</label><input class="inp" name="g" inputmode="decimal" autocomplete="off" placeholder="z. B. 12,5"></div>
-      <div><label class="lbl">Datum</label><input type="date" class="inp" name="date" value="${today()}"></div></div>
-    <label class="lbl">Was hast du gedruckt?</label><input class="inp" name="label" autocomplete="off" placeholder="z. B. Halter für die Wand">
+      <div><label class="lbl">Datum</label><input type="date" class="inp" name="date" value="${esc(preset.date || today())}"></div></div>
+    <label class="lbl">Was hast du gedruckt?</label><input class="inp" name="label" autocomplete="off" placeholder="z. B. Halter für die Wand" value="${esc(preset.label || '')}">
     <div class="fil-gc"><button type="button" class="btn small" data-gc>${ic('file')} Aus G-Code lesen</button><span class="hint" data-gcinfo></span></div>
     <p class="fil-after" data-after></p>
     <div class="fil-needbox" data-need hidden>${ic('scale')}<span>Diese Rolle ist noch nicht gewogen – am besten vor dem ersten Druck.</span><button type="button" class="btn small" data-weighfirst>Erst wiegen</button></div>
@@ -3758,12 +3761,16 @@ function filUseModal(preset = {}) {
     };
     const upd = () => {
       const f = cur(), g = numIn(F.g.value); if (!f) { after.textContent = ''; return; }
-      const r = filRest(f) - (g || 0), warn = g > 0 && r <= filLowAt(f);
+      const r = filRest(f) - (g || 0), warn = g > 0 && r <= filLowAt(f) && !filStock(f);   // mit Rolle auf Lager nie „fast leer“
       after.innerHTML = g > 0 ? `Danach noch <b>${fmtG(Math.max(0, r))}</b> auf der Spule${r < 0 ? ' (mehr, als drauf war)' : warn ? ' – fast leer' : ''}` : `Auf der Spule: <b>${fmtG(filRest(f))}</b>`;
       after.classList.toggle('warn', warn);
       $('[data-need]', m).hidden = !f.unweighed;
     };
-    $('[data-weighfirst]', m).onclick = () => { const f = cur(); done(null); if (f) filWeighModal(f.id); };
+    $('[data-weighfirst]', m).onclick = async () => {   // erst wiegen, danach mit denselben Angaben weiter eintragen
+      const f = cur(); if (!f) return;
+      const keep = { ...preset, filId: f.id, info, g: F.g.value, label: F.label.value, date: F.date.value };
+      done(null); await filWeighModal(f.id); filUseModal(keep);
+    };
     F.fil.onchange = () => { if (info && info.grams == null && info.meters != null) apply(); upd(); };
     F.g.oninput = upd;
     $('[data-gc]', m).onclick = () => pickFile(async file => {
@@ -3773,7 +3780,7 @@ function filUseModal(preset = {}) {
       const g = filGuess(info); if (g && !preset.filId) F.fil.value = g.id;
       apply(); upd();
     });
-    apply(); upd();
+    apply(); if (preset.g) F.g.value = preset.g; upd();
     F.onsubmit = ev => {
       ev.preventDefault();
       const f = cur(), g = numIn(F.g.value);
@@ -3799,7 +3806,7 @@ function filFirstWeighModal(f) {   // neue Rolle zum ersten Mal wiegen: Bestand 
       res.innerHTML = sp == null ? `Auf der Spule: <b>${fmtG(rest)}</b>` : sp > 0 && sp < 1500 ? `Leere Spule wiegt also <b>${fmtG(sp)}</b>. Auf der Spule: ${fmtG(rest)}.` : 'Das passt nicht zusammen – Waage und Etikett prüfen.';
       res.classList.toggle('warn', sp != null && !(sp > 0 && sp < 1500));
     };
-    $('[data-other]', m).onclick = () => { done(null); filWeighModal(f.id, true); };
+    $('[data-other]', m).onclick = () => done('normal');
     F.onsubmit = ev => {
       ev.preventDefault();
       const w = numIn(F.w.value), sp = w != null ? w - rest : null;
@@ -3813,9 +3820,9 @@ function filFirstWeighModal(f) {   // neue Rolle zum ersten Mal wiegen: Bestand 
     setTimeout(() => F.w.focus(), 30);
   });
 }
-function filWeighModal(id, normal) {
-  const f = byId('filaments', id); if (!f) return;
-  if (f.unweighed && !normal) return filFirstWeighModal(f);
+async function filWeighModal(id, normal) {   // ergibt true (gewogen) oder null (abgebrochen)
+  const f = byId('filaments', id); if (!f) return null;
+  if (f.unweighed && !normal) { const r = await filFirstWeighModal(f); return r === 'normal' ? filWeighModal(id, true) : r; }
   const sg = filSpoolGuess(f), guessed = sg != null && numIn(f.spool) == null, many = numIn(f.spool) == null && spoolTypesOf(f.brand).length > 1;
   return askModal(`<h3>Spule wiegen</h3><p class="hint" style="margin-top:0">Leg die Spule mit dem Filament auf die Küchenwaage.</p><form>
     <div class="two"><div><label class="lbl">Waage zeigt (g)</label><input class="inp" name="w" inputmode="decimal" autocomplete="off"></div>
