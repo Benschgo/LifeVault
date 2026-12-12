@@ -633,6 +633,13 @@ body.fil-dragging #view{outline:2px dashed var(--accent);outline-offset:-6px}
 .pimg.big{max-height:360px;width:100%;border:0}
 .dr-seg{margin-top:4px}
 .dr-file .icon-btn{flex:none}
+.pimg{position:relative}
+.ptag{position:absolute;top:6px;right:6px;padding:1px 6px;border-radius:var(--radius-s);background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);font-family:var(--font-d);font-size:.74rem;color:var(--text);line-height:1.5}
+.dr-row2 .chip:not(:has(svg)){font-family:var(--font-d);font-size:.86rem}
+.dcat.inbox>summary h2::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent);margin-right:8px;vertical-align:1px}
+.dcat.inbox .hint{margin:4px 0 0}
+.dr-steps{margin:6px 0 4px 1.1em;padding:0;display:grid;gap:6px;font-size:.94rem}
+.dr-pc .btn{flex:1 1 140px}
 </style>
 </head>
 <body>
@@ -677,7 +684,7 @@ body.fil-dragging #view{outline:2px dashed var(--accent);outline-offset:-6px}
                 laufen im Kalender zentral zusammen.
    Alles lokal in IndexedDB, Sync optional über privates GitHub-Repo.
    ===================================================================== */
-const APP_VERSION = '3.8.0';
+const APP_VERSION = '3.9.0';
 const COLL = ['years', 'fields', 'docs', 'atts', 'todos', 'exams', 'turnusTypes', 'turnusWeeks', 'turnusDays', 'events', 'notes', 'grades', 'filaments', 'filLog', 'racks', 'parts', 'prints'];
 const S = { years: [], fields: [], docs: [], atts: [], todos: [], exams: [], turnusTypes: [], turnusWeeks: [], turnusDays: [], events: [], notes: [], grades: [], filaments: [], filLog: [], racks: [], parts: [], prints: [] };
 const COLORS = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#64748b'];
@@ -4102,26 +4109,45 @@ INP.teilq = el => {
   $$('#racks .fach, .rack-grid .fach').forEach(b => { const n = parseInt((b.dataset.to || '').split('/')[2], 10); b.classList.toggle('hit', hits.has(n)); });
 };
 /* =====================================================================
-   Oberfläche Teil 6: 3D-Druck – Druckdateien geordnet wie auf dem Stick (Kategorie → Ideen / Gedruckt)
+   Oberfläche Teil 6: 3D-Druck – Bibliothek am PC (Kategorie → Ideen / Gedruckt, auch Unterkategorien)
    Daten: prints. Vorschaubild (role 'thumb3d'), in LifeVault gespeicherte Dateien ('file3d') und Fotos vom Druck
    ('photo') sind atts mit printId statt docId – so laufen Sync, Sicherung und Papierkorb über den bekannten Weg.
+   Am Windows-PC öffnet der LifeVault-Helfer (windows/, Adresse lifevault:<aktion>/<pfad>) Ordner, Slicer und den Ender-Druck.
    ===================================================================== */
 const DR_STATUS = [['idee', 'Idee'], ['geplant', 'Geplant'], ['gedruckt', 'Gedruckt']];
 const DR_LABEL = Object.fromEntries(DR_STATUS);
-const DR_EXT = /\.(3mf|stl|gcode|gco|bgcode|obj|step|stp)$/i;
+const DR_EXT = /\.(3mf|stl|gcode|gco|bgcode|obj|step|stp)$/i;   // Druck- und Modelldateien
+const DR_GCODE = /\.(gcode|gco|bgcode)$/i;
+const DR_DOC = /\.pdf$/i;                                          // Anleitungen: gehören zum Projekt mit gleichem Namen
+const DR_IMG = /\.(png|jpe?g|webp)$/i;                             // Bilder nur innerhalb eines Projektordners
+const DR_INBOX = '_Eingang';                                       // „Noch einsortieren“ (neue Downloads)
 const DR_ROOT_KEY = 'druckRoot';
 const printsLive = () => live('prints');
 const prAtts = (id, role) => live('atts').filter(a => a.printId === id && a.role === role).sort((a, b) => (a.order || 0) - (b.order || 0));
 const prThumb = pr => (pr.thumbId && byId('atts', pr.thumbId)) || null;
 const prStored = (pr, path) => prAtts(pr.id, 'file3d').find(a => a.path === path) || null;
-const prettyName = n => n.replace(/\.gcode\.3mf$/i, '').replace(DR_EXT, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
-const drStatusOf = seg => { const l = (seg || '').toLowerCase(); return /^gedruckt/.test(l) ? 'gedruckt' : /^ideen?$/.test(l) ? 'idee' : 'geplant'; };
-const drCats = () => [...new Set(printsLive().map(p => p.cat || 'Ohne Kategorie'))].sort(cmp);
+const prettyName = n => n.replace(/\.gcode\.3mf$/i, '').replace(/\.[a-z0-9]{2,6}$/i, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+const drIsStatus = s => /^(gedruckt|geplant|ideen?)/i.test(s || '');   // wie 3.8.0: alles, was so anfängt
+const drStatusOf = seg => { const l = (seg || '').toLowerCase(); return /^gedruckt/.test(l) ? 'gedruckt' : /^ideen?/.test(l) ? 'idee' : 'geplant'; };
+const drCatLabel = c => c === DR_INBOX ? 'Noch einsortieren' : c || 'Ohne Kategorie';
+const drCats = () => [...new Set(printsLive().map(p => p.cat || 'Ohne Kategorie'))].sort((a, b) => (b === DR_INBOX) - (a === DR_INBOX) || cmp(a, b));
 const decodeXml = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
-const fileRank = n => /\.3mf$/i.test(n) ? 0 : /\.(gcode|gco|bgcode)$/i.test(n) ? 1 : /\.stl$/i.test(n) ? 2 : 3;
+const fileRank = n => /\.3mf$/i.test(n) ? 0 : DR_GCODE.test(n) ? 1 : /\.stl$/i.test(n) ? 2 : DR_EXT.test(n) ? 3 : DR_IMG.test(n) ? 4 : 5;
+// gleicher Projektname trotz Zusätzen: „Jeep_Anleitung.pdf“, „Kabelhalter_PETG.gcode“, „Halter_Ender.gcode“ gehören zu „Jeep“, „Kabelhalter“, „Halter“
+const DR_SUFFIX = /[ _.+-]+(ender(?:[ _-]?3)?(?:[ _-]?v3)?(?:[ _-]?se)?|ad[35]x|anleitung|bauanleitung|pla\+?|petg|tpu|abs|asa|angepasst)$/i;
+function drBase(name) {
+  let b = String(name || '').replace(/\.gcode\.3mf$/i, '').replace(/\.[a-z0-9]{2,6}$/i, '');
+  for (let i = 0; i < 6; i++) { const n = b.replace(DR_SUFFIX, ''); if (!n || n === b) break; b = n; }
+  return b.toLowerCase().replace(/[ _.-]+/g, ' ').trim();
+}
+const DR_PRINTER = { ender: 'Ender', ad3x: 'AD3X' };
+const prGcodes = p => (p.files || []).filter(f => DR_GCODE.test(f.name || ''));
+const prEnder = p => prGcodes(p).some(f => f.printer === 'ender');
+const drMainFile = p => { const fs = (p.files || []).slice().sort((a, b) => fileRank(a.name) - fileRank(b.name)); return fs[0] || null; };
+const drModelFile = p => (p.files || []).slice().sort((a, b) => fileRank(a.name) - fileRank(b.name)).find(f => DR_EXT.test(f.name) && !DR_GCODE.test(f.name)) || null;
 function prMatches(p, q) {
   const toks = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
-  const hay = [p.name, p.cat, p.note, p.material, p.designer, p.source, DR_LABEL[p.status], (p.files || []).map(f => f.name).join(' ')].join(' ').toLowerCase();
+  const hay = [p.name, p.cat, drCatLabel(p.cat), p.note, p.material, p.designer, p.source, DR_LABEL[p.status], prEnder(p) ? 'ender g-code' : '', (p.files || []).map(f => f.name).join(' ')].join(' ').toLowerCase();
   return toks.every(t => hay.includes(t));
 }
 
@@ -4205,8 +4231,21 @@ async function drFileInfo(file) {   // Vorschaubild, Druckzeit, Material, Gewich
   try {
     if (info.thumb) info.thumb = await imgToThumbBlob(info.thumb);
     else if (/\.stl$/i.test(n)) info.thumb = await stlThumb(file);
+    else if (DR_IMG.test(n)) info.thumb = await imgToThumbBlob(file);
   } catch (e) { info.thumb = null; }
   return info;
+}
+async function drPrinterOf(file) {   // Für welchen Drucker ist der G-Code? Erst der Dateiname, dann die Angaben am Anfang und Ende
+  const n = file.name || '';
+  if (/ender/i.test(n)) return 'ender';
+  if (/ad[35]x|flashforge/i.test(n)) return 'ad3x';
+  let s = '';
+  try { s = await file.slice(0, 12000).text(); if (file.size > 12000) s += '\n' + await file.slice(Math.max(12000, file.size - 80000)).text(); } catch (e) { return ''; }
+  const model = ((s.match(/;\s*printer_(?:model|settings_id)\s*[:=]\s*([^\r\n]+)/i) || [])[1] || '') + ' ' + ((s.match(/;\s*(?:machine_name|printer)\s*[:=]\s*([^\r\n]+)/i) || [])[1] || '');
+  if (/ender|creality/i.test(model)) return 'ender';
+  if (/flashforge|adventurer|ad[35]x/i.test(model)) return 'ad3x';
+  if (/^;[^\r\n]*\bender[- ]?3/im.test(s)) return 'ender';   // z. B. „; ERSTELLT von Claude fuer Ender-3 V3 SE“
+  return '';
 }
 async function prSetThumb(pr, blob) {
   const old = prThumb(pr), rev = newRev();
@@ -4225,81 +4264,158 @@ async function prApplyInfo(pr, file) {
   touch('prints', pr);
 }
 
-/* ---------- Stick-Ordner einlesen (nur PC: Chrome/Edge) ---------- */
+/* ---------- Bibliothek einlesen (nur PC: Chrome, Edge, Opera) ---------- */
 async function drRoot(ask) {
   let h = null; try { h = await idbGet('meta', DR_ROOT_KEY); } catch (e) { /* egal */ }
   if (!h || !h.queryPermission) return null;
   try { let p = await h.queryPermission({ mode: 'read' }); if (p !== 'granted' && ask) p = await h.requestPermission({ mode: 'read' }); return p === 'granted' ? h : null; } catch (e) { return null; }
 }
+async function drRootName() { try { const h = await idbGet('meta', DR_ROOT_KEY); return (h && h.name) || ''; } catch (e) { return ''; } }
 async function drFileByPath(root, path) {
   const segs = path.split('/'); let d = root;
   for (const s of segs.slice(0, -1)) d = await d.getDirectoryHandle(s);
   return (await d.getFileHandle(segs[segs.length - 1])).getFile();
 }
+/* Ordnung im Ordner:
+   – erster Ordner = Kategorie; ein Ordner darunter, der selbst „Gedruckt“/„Ideen“ enthält, = Unterkategorie („Gadgets_T / LED“)
+   – „Ideen“/„Idee“/„Geplant“/„Gedruckt“ = Status; Dateien direkt in der Kategorie = Geplant
+   – jeder andere Ordner = ein Projekt mit allen Dateien darin (z. B. ein Aufbewahrungssystem aus vielen Teilen)
+   – lose Dateien mit gleichem Namen = ein Projekt (Modell.3mf + Modell_PETG.gcode + Modell_Anleitung.pdf)
+   – „_Eingang“ = Noch einsortieren; andere Ordner mit „_“ vorne (_Aufräumen, _Archiv …) bleiben außen vor */
 async function drScan(root, prog) {
-  const found = [];
+  const found = [], kids = new Map();
   async function walk(dir, segs) {
+    const sub = [];
     for await (const [name, h] of dir.entries()) {
-      if (name.startsWith('.') || name.startsWith('~$') || found.length > 5000) continue;
-      if (h.kind === 'directory') await walk(h, [...segs, name]);
-      else if (DR_EXT.test(name)) found.push({ segs, name, h });
+      if (found.length > 8000) break;
+      if (/^[.$~]/.test(name)) continue;
+      if (h.kind === 'directory') {
+        if (name.startsWith('_') && !(segs.length === 0 && name.toLowerCase() === DR_INBOX.toLowerCase())) continue;
+        if (/^system volume information$/i.test(name)) continue;
+        sub.push([name, h]);
+      } else if (DR_EXT.test(name) || DR_DOC.test(name) || DR_IMG.test(name)) found.push({ segs, name, h, path: [...segs, name].join('/') });
     }
+    kids.set(segs.join('/'), sub.map(s => s[0]));
+    for (const [name, h] of sub) await walk(h, [...segs, name]);
   }
   prog('Suche Dateien …'); await walk(root, []);
-  // Gruppieren: Kategorie = erster Ordner; „Ideen“/„Gedruckt“/„Geplant“ = Status; ein Ordner darunter = ein Projekt mit mehreren Dateien
-  const groups = new Map();
+  const statusKids = segs => (kids.get(segs.join('/')) || []).some(drIsStatus);
+  const place = segs => {
+    if (!segs.length) return { cat: 'Ohne Kategorie', status: 'geplant', proj: null };
+    const cp = [segs[0].toLowerCase() === DR_INBOX.toLowerCase() ? DR_INBOX : segs[0]]; let i = 1, status = 'geplant';
+    while (i < segs.length && !drIsStatus(segs[i]) && statusKids(segs.slice(0, i + 1))) cp.push(segs[i++]);
+    if (i < segs.length && drIsStatus(segs[i])) status = drStatusOf(segs[i++]);
+    return { cat: cp.join(' / '), status, proj: i < segs.length ? segs.slice(0, i + 1) : null };
+  };
+  const groups = new Map(), loose = new Map(), docs = [];
   for (const f of found) {
-    const cat = f.segs[0] || 'Ohne Kategorie';
-    const si = f.segs.findIndex((s, i) => i > 0 && /^(gedruckt|ideen?|geplant)/i.test(s));
-    const status = si > 0 ? drStatusOf(f.segs[si]) : 'geplant', base = si > 0 ? si + 1 : 1;
-    const proj = f.segs.length > base ? f.segs[base] : null;
-    const key = proj ? f.segs.slice(0, base + 1).join('/') : [...f.segs, f.name].join('/');
-    if (!groups.has(key)) groups.set(key, { key, cat, status, name: proj ? prettyName(proj) : prettyName(f.name), folder: (proj ? f.segs.slice(0, base + 1) : f.segs).join('/'), files: [] });
-    groups.get(key).files.push(f);
+    const pl = place(f.segs);
+    if (pl.proj) {   // Projektordner: alles darin gehört zusammen
+      const key = pl.proj.join('/');
+      if (!groups.has(key)) groups.set(key, { key, cat: pl.cat, status: pl.status, name: prettyName(pl.proj[pl.proj.length - 1]), folder: key, files: [] });
+      groups.get(key).files.push(f); continue;
+    }
+    if (DR_IMG.test(f.name)) continue;
+    if (DR_DOC.test(f.name)) { docs.push({ f, pl }); continue; }
+    const folder = f.segs.join('/'), base = drBase(f.name), lk = folder + '\n' + base;
+    if (!loose.has(lk)) loose.set(lk, { cat: pl.cat, status: pl.status, folder, base, files: [] });
+    loose.get(lk).files.push(f);
   }
-  const byKey = new Map(printsLive().filter(p => p.key).map(p => [p.key, p]));
+  const startsAt = (a, b) => a === b || (b && a.startsWith(b) && !/[a-z0-9äöüß]/i.test(a[b.length]));
+  for (const { f, pl } of docs) {   // Anleitung zum Projekt: erst im selben Ordner, dann in derselben Kategorie
+    const folder = f.segs.join('/'), base = drBase(f.name), L = [...loose.values()].filter(g => g.files.some(x => !DR_DOC.test(x.name)));
+    const hit = L.find(g => g.folder === folder && g.base === base) || L.find(g => g.folder === folder && startsAt(g.base, base))
+      || L.find(g => g.cat === pl.cat && g.base === base) || L.find(g => g.cat === pl.cat && startsAt(g.base, base));
+    if (hit) { hit.files.push(f); continue; }
+    const lk = folder + '\n' + base;
+    if (!loose.has(lk)) loose.set(lk, { cat: pl.cat, status: pl.status, folder, base, files: [] });
+    loose.get(lk).files.push(f);
+  }
+  for (const g of loose.values()) {   // Schlüssel = Pfad der Hauptdatei (3MF vor G-Code vor STL …) – bleibt gleich, wenn G-Code oder Anleitung dazukommen
+    g.files.sort((a, b) => fileRank(a.name) - fileRank(b.name) || cmp(a.name, b.name));
+    const main = g.files[0];
+    groups.set(main.path, { key: main.path, cat: g.cat, status: g.status, name: prettyName(main.name), folder: g.folder, files: g.files });
+  }
+
+  // Vorhandene Einträge zuordnen: 1. gleicher Schlüssel, 2. gleiche Dateien am selben Platz, 3. gleiche Dateinamen (verschoben)
+  const known = printsLive().filter(p => p.key);
   const gone = new Set(S.prints.filter(p => p.deleted && p.key).map(p => p.key));   // gelöschte nicht wieder anlegen
-  const orphans = printsLive().filter(p => p.key && !groups.has(p.key));            // nicht mehr am alten Platz → evtl. verschoben
-  const fset = list => list.map(f => f.name).sort().join('|');
+  const match = new Map(), claimed = new Set();
+  const take = (g, p) => { match.set(g.key, p); claimed.add(p); };
+  for (const p of known) if (groups.has(p.key) && !match.has(p.key)) take(groups.get(p.key), p);
+  const owner = new Map(); for (const g of groups.values()) for (const f of g.files) owner.set(f.path, g);
+  for (const p of known) {
+    if (claimed.has(p)) continue;
+    const os = new Set((p.files || []).map(f => owner.get(f.path)).filter(Boolean));
+    if (os.size === 1) { const g = [...os][0]; if (!match.has(g.key)) take(g, p); }
+  }
+  const names = list => list.map(f => f.name).sort();
+  for (const g of groups.values()) {   // nur Einträge, deren Dateien am alten Platz alle verschwunden sind
+    if (match.has(g.key) || gone.has(g.key)) continue;
+    const gn = names(g.files), left = known.filter(p => !claimed.has(p) && (p.files || []).length && !p.files.some(f => owner.has(f.path)));
+    if (!left.length) continue;
+    for (const x of g.files) if (x.size == null) { try { x.file = await x.h.getFile(); x.size = x.file.size; } catch (e) { x.size = -1; } }
+    const same = o => o.files.some(f => g.files.some(x => x.name === f.name && x.size === f.size));   // mindestens eine Datei gleich groß
+    const p = left.find(o => names(o.files).join('|') === gn.join('|') && same(o)) || left.find(o => o.files.length <= gn.length && names(o.files).every(n => gn.includes(n)) && same(o));
+    if (p) take(g, p);
+  }
+
   let added = 0, updated = 0, i = 0;
   for (const g of groups.values()) {
     prog(`Lese ${++i} von ${groups.size} …`);
-    if (!byKey.has(g.key) && gone.has(g.key)) continue;
+    let pr = match.get(g.key) || null;
+    if (!pr && gone.has(g.key)) continue;
     const files = [];
-    for (const f of g.files) { try { const file = await f.h.getFile(); files.push({ name: f.name, path: [...f.segs, f.name].join('/'), size: file.size, mtime: file.lastModified, file }); } catch (e) { /* nicht lesbar */ } }
+    for (const f of g.files) { try { const file = f.file || await f.h.getFile(); files.push({ name: f.name, path: f.path, size: file.size, mtime: file.lastModified, file }); } catch (e) { /* nicht lesbar */ } }
     if (!files.length) continue;
     files.sort((a, b) => fileRank(a.name) - fileRank(b.name) || cmp(a.name, b.name));
-    const sig = files.map(f => `${f.name}:${f.size}:${f.mtime}`).join('|');
-    let pr = byKey.get(g.key), moved = false;
-    if (!pr) {   // auf dem Stick verschoben (z. B. von „Ideen“ nach „Gedruckt“): gleiche Dateien → derselbe Eintrag mit Notizen und Fotos
-      const j = orphans.findIndex(o => fset(o.files || []) === fset(files)); if (j >= 0) { pr = orphans.splice(j, 1)[0]; pr.key = g.key; moved = true; }
+    const old = new Map(((pr && pr.files) || []).map(f => [f.path, f]));
+    for (const f of files) {   // Drucker nur neu bestimmen, wenn sich der G-Code geändert hat
+      if (!DR_GCODE.test(f.name)) continue;
+      const o = old.get(f.path);
+      f.printer = o && o.size === f.size && o.mtime === f.mtime && typeof o.printer === 'string' ? o.printer : await drPrinterOf(f.file);
     }
-    const isNew = !pr, snap = o => JSON.stringify([o.status, o.cat, o.folder, o.files, o.missing, o.key, o.sig, o.thumbId]), before = isNew ? '' : snap(pr);
+    const sig = files.map(f => `${f.name}:${f.size}:${f.mtime}`).join('|');
+    const isNew = !pr, moved = !isNew && pr.key !== g.key;
+    const snap = o => JSON.stringify([o.status, o.cat, o.folder, o.files, o.missing, o.key, o.sig, o.thumbId]), before = isNew ? '' : snap(pr);
     if (isNew) pr = add('prints', { key: g.key, name: g.name, cat: g.cat, scanCat: g.cat, status: g.status, scanStatus: g.status, folder: g.folder, files: [], note: '', source: '', fav: false, again: false, time: '', material: '', weight: null, designer: '', missing: false, sig: '' });
-    else {   // Ordner auf dem Stick geändert → übernehmen; in der App geänderte Werte bleiben sonst stehen
+    else {   // Ordner geändert → übernehmen; in der App geänderte Werte bleiben sonst stehen
+      pr.key = g.key;
       if (g.status !== pr.scanStatus) { pr.status = g.status; pr.scanStatus = g.status; }
       if (g.cat !== pr.scanCat) { pr.cat = g.cat; pr.scanCat = g.cat; }
       pr.folder = g.folder; pr.missing = false;
     }
-    pr.files = files.map(({ name, path, size, mtime }) => ({ name, path, size, mtime }));
-    if (isNew || pr.sig !== sig) {
-      for (const f of files) { await prApplyInfo(pr, f.file); if (prThumb(pr)) break; }
-      pr.sig = sig; if (!isNew) updated++;
-    } else if (moved) updated++;
+    const main = files[0], om = old.get(main.path);
+    const needInfo = isNew || (pr.sig !== sig && (!prThumb(pr) || !om || om.size !== main.size || om.mtime !== main.mtime));
+    pr.files = files.map(({ name, path, size, mtime, printer }) => printer === undefined ? { name, path, size, mtime } : { name, path, size, mtime, printer });
+    if (needInfo) for (const f of files) { await prApplyInfo(pr, f.file); if (prThumb(pr)) break; }
+    if (pr.sig !== sig) { pr.sig = sig; if (!isNew) updated++; } else if (moved) updated++;
     if (isNew) { added++; touch('prints', pr); } else if (moved || snap(pr) !== before) touch('prints', pr);
   }
-  let missing = 0;
-  for (const p of orphans) if (!p.missing) { p.missing = true; touch('prints', p); missing++; }
+  // Nicht mehr gefunden: ohne eigene Angaben (Notiz, Foto, Markierung …) still entfernen – z. B. alte Sammel-Einträge
+  // nach der neuen Ordnung –, sonst als „fehlt“ markieren. Wurde ein ganz anderer Ordner gewählt, nichts entfernen.
+  const orphans = known.filter(p => !claimed.has(p) && !p.deleted);
+  const merged = p => (p.files || []).length > 0 && p.files.every(f => owner.has(f.path));   // Dateien alle noch da, nur anders gruppiert
+  const lost = orphans.filter(p => !merged(p)), sane = !lost.length || (claimed.size > 0 && lost.length <= claimed.size);
+  let missing = 0, cleaned = 0;
+  for (const p of orphans) {
+    if (sane && !prHasOwn(p)) { p.key = ''; del('prints', p); cleaned++; continue; }   // liegt 30 Tage im Papierkorb
+    if (!p.missing) { p.missing = true; touch('prints', p); missing++; }
+  }
   try { localStorage.setItem('sv_dr_scan', String(now())); } catch (e) { /* egal */ }
-  return { added, updated, missing, total: groups.size };
+  return { added, updated, missing, cleaned, total: groups.size };
+}
+function prHasOwn(p) {   // hat der Eintrag etwas, das nur in LifeVault steht?
+  return !!(p.edited || p.note || p.fav || p.again || p.source || (p.scanStatus && p.status !== p.scanStatus) || (p.scanCat && p.cat !== p.scanCat)
+    || p.name !== prettyName((p.key || '').split('/').pop() || '') || prAtts(p.id, 'photo').length || prAtts(p.id, 'file3d').length);
 }
 async function drRunScan(root) {
-  const pm = progressModal('Stick-Ordner einlesen');
+  const pm = progressModal('Ordner einlesen');
   try {
     if (configured() && navigator.onLine) { pm.set('Hole zuerst den neuesten Stand …'); try { for (let i = 0; SYNC.running && i < 60; i++) await new Promise(r => setTimeout(r, 500)); await runSync(); } catch (e) { /* offline o. ä. – trotzdem einlesen */ } }
     const r = await drScan(root, t => pm.set(t));
     pm.close(); render();
-    toast(`${r.total} Einträge im Ordner · ${r.added} neu · ${r.updated} aktualisiert${r.missing ? ` · ${r.missing} nicht mehr gefunden` : ''}`);
+    toast(`${r.total} Einträge im Ordner · ${r.added} neu · ${r.updated} aktualisiert${r.missing ? ` · ${r.missing} nicht mehr gefunden` : ''}${r.cleaned ? ` · ${r.cleaned} entfernt` : ''}`);
   } catch (e) { pm.close(); toast('Einlesen fehlgeschlagen: ' + (e.message || e), 'err'); }
 }
 
@@ -4308,9 +4424,9 @@ async function copyText(t) { try { await navigator.clipboard.writeText(t); retur
 async function drOpenFile(pr, path) {
   const st = prStored(pr, path);
   if (st) { await saveAttToDevice(st); return; }
-  try { const root = await drRoot(true); if (root) { const f = await drFileByPath(root, path); downloadBlob(f, f.name); return; } } catch (e) { /* Stick nicht eingesteckt */ }
+  try { const root = await drRoot(true); if (root) { const f = await drFileByPath(root, path); downloadBlob(f, f.name); return; } } catch (e) { /* Ordner nicht verbunden */ }
   const ok = await copyText(path);
-  toast(`Liegt nur auf dem Stick: ${path}${ok ? ' (Pfad kopiert)' : ''}`, 'err');
+  toast(`Liegt nur im Ordner am PC: ${path}${ok ? ' (Pfad kopiert)' : ''}`, 'err');
 }
 async function drStoreFile(pr, path, file) {
   if (file.size > MAX_FILE) { toast(`Zu groß für LifeVault (höchstens ${fmtSize(MAX_FILE)})`, 'err'); return false; }
@@ -4321,50 +4437,77 @@ async function drStoreFile(pr, path, file) {
 }
 async function drToggleStore(pr, path) {
   const ex = prStored(pr, path);
-  if (ex) { ex.trashHide = true; del('atts', ex); render(); toast('Aus LifeVault entfernt – liegt weiter auf dem Stick'); return; }
+  if (ex) { ex.trashHide = true; del('atts', ex); render(); toast('Aus LifeVault entfernt – liegt weiter im Ordner'); return; }
   let file = null;
-  try { const root = await drRoot(true); if (root) file = await drFileByPath(root, path); } catch (e) { /* Stick fehlt */ }
+  try { const root = await drRoot(true); if (root) file = await drFileByPath(root, path); } catch (e) { /* Ordner fehlt */ }
   if (file) { if (await drStoreFile(pr, path, file)) { render(); toast('In LifeVault gespeichert – jetzt auf allen Geräten'); } return; }
-  askModal(`<h3>Datei auswählen</h3><p>Der Stick-Ordner ist hier nicht verbunden. Wähle die Datei <b>${esc(path.split('/').pop())}</b> selbst aus.</p>
+  askModal(`<h3>Datei auswählen</h3><p>Der Ordner ist hier nicht verbunden. Wähle die Datei <b>${esc(path.split('/').pop())}</b> selbst aus.</p>
     <div class="mact"><button type="button" class="btn ghost" data-close>Abbrechen</button><button type="button" class="btn primary" data-pick>Datei wählen</button></div>`,
   (m, done) => { $('[data-pick]', m).onclick = () => pickFile(async f => { done(true); if (await drStoreFile(pr, path, f)) { render(); toast('In LifeVault gespeichert'); } }); });
+}
+
+/* ---------- Am Windows-PC: Ordner, Slicer, Ender-Druck über den LifeVault-Helfer ---------- */
+const drWinPC = () => /Windows/i.test(navigator.userAgent) && !!(window.matchMedia && matchMedia('(pointer:fine)').matches);
+const drHelperOn = () => { try { return localStorage.getItem('sv_dr_helper') === '1'; } catch (e) { return false; } };
+const DR_HELPER_URL = './windows/LifeVault-Helfer-einrichten.bat';
+function drHelperModal(then) {
+  return askModal(`<h3>PC-Helfer einrichten</h3><p>Damit LifeVault am PC Ordner, Slicer und den Ender-Druck öffnen kann, braucht Windows einmal den kleinen LifeVault-Helfer.</p>
+    <ol class="dr-steps"><li><b>LifeVault-Helfer-einrichten.bat</b> herunterladen und doppelklicken (bei „Windows hat den PC geschützt“: Weitere Informationen → Trotzdem ausführen).</li>
+      <li>Im Fenster deinen 3D-Druck-Ordner bestätigen – derselbe, den du hier einliest.</li>
+      <li>Beim ersten Klick fragt der Browser, ob er den Helfer öffnen darf – „Immer erlauben“ anhaken.</li></ol>
+    <div class="mact"><a class="btn ghost" href="${DR_HELPER_URL}" download>${ic('download')} Herunterladen</a><button type="button" class="btn primary" data-ok>Ist eingerichtet</button></div>`,
+  (m, done) => { $('[data-ok]', m).onclick = () => { try { localStorage.setItem('sv_dr_helper', '1'); } catch (e) { /* egal */ } done(true); if (then) then(); else render(); }; });
+}
+function drLaunch(url) { location.href = url; }   // eigene Funktion, damit Tests sie ersetzen können
+function drHelper(action, path) {   // lifevault:ordner|slicer|drucken/<Pfad im Ordner> – der Helfer prüft, dass der Pfad im 3D-Druck-Ordner liegt
+  if (!path) return;
+  if (!drHelperOn()) { drHelperModal(() => drHelper(action, path)); return; }
+  drLaunch(`lifevault:${action}/${encodeURIComponent(path)}`);
+  toast(action === 'drucken' ? 'Druck-Fenster wird geöffnet …' : action === 'slicer' ? 'Slicer wird geöffnet …' : 'Ordner wird geöffnet …');
+}
+async function drForClaude(p) {   // Auftrag zum Slicen für den Ender – Claude holt die Datei aus der Bibliothek und legt den G-Code daneben
+  const f = drModelFile(p) || drMainFile(p), root = await drRootName() || '3D-Druck';
+  const t = `Bitte für den Ender slicen: ${p.name}\nDatei: ${[root, ...(f ? f.path.split('/') : [])].join('\\')}${p.material ? `\nMaterial: ${p.material}` : ''}\nDen G-Code bitte daneben in den Ordner legen.`;
+  toast(await copyText(t) ? 'Auftrag für Claude kopiert – im Chat einfügen' : t);
 }
 
 /* ---------- Ansichten ---------- */
 function prCard(p) {
   const t = prThumb(p);
   return `<a class="card pcard st-${p.status}${p.missing ? ' miss' : ''}" href="#/dr/${p.id}">
-    <span class="pimg">${t ? `<img data-full="${t.id}" alt="">` : ic('cube')}</span>
+    <span class="pimg">${t ? `<img data-full="${t.id}" alt="">` : ic('cube')}${prEnder(p) ? '<span class="ptag">Ender</span>' : ''}</span>
     <span class="pt"><b>${esc(p.name)}</b><small><i class="sq"></i>${DR_LABEL[p.status] || 'Geplant'}${p.fav ? ` ${ic('star')}` : ''}${p.again ? ` ${ic('refresh')}` : ''}${p.missing ? ' · fehlt' : ''}</small></span></a>`;
 }
 function drList() {
   const q = (UI.drQ || '').trim(), st = UI.drSt || '', cat = UI.drCat || '', only = UI.drOnly || '';
-  const list = printsLive().filter(p => (!st || p.status === st) && (!cat || (p.cat || 'Ohne Kategorie') === cat) && (!only || p[only]) && (!q || prMatches(p, q)))
+  const list = printsLive().filter(p => (!st || p.status === st) && (!cat || (p.cat || 'Ohne Kategorie') === cat) && (!only || (only === 'ender' ? prEnder(p) : p[only])) && (!q || prMatches(p, q)))
     .sort((a, b) => cmp(a.name, b.name));
   if (!list.length) return `<p class="hint">${printsLive().length ? 'Keine Treffer.' : ''}</p>`;
   if (q || cat) return `<div class="pgrid">${list.map(prCard).join('')}</div>`;
   const by = new Map(); for (const p of list) { const c = p.cat || 'Ohne Kategorie'; if (!by.has(c)) by.set(c, []); by.get(c).push(p); }
   const closed = UI.drClosed || (UI.drClosed = new Set());
-  return [...by.keys()].sort(cmp).map(c => `<details class="dcat" data-cat="${esc(c)}" ${closed.has(c) ? '' : 'open'}><summary class="sec-h"><h2>${esc(c)}</h2><span class="n">${by.get(c).length}</span></summary><div class="pgrid">${by.get(c).map(prCard).join('')}</div></details>`).join('');
+  return [...by.keys()].sort((a, b) => (b === DR_INBOX) - (a === DR_INBOX) || cmp(a, b)).map(c => `<details class="dcat${c === DR_INBOX ? ' inbox' : ''}" data-cat="${esc(c)}" ${closed.has(c) ? '' : 'open'}><summary class="sec-h"><h2>${esc(drCatLabel(c))}</h2><span class="n">${by.get(c).length}</span></summary>${c === DR_INBOX ? '<p class="hint">Liegt im Ordner „_Eingang“ – am PC in die passende Kategorie schieben und neu einlesen.</p>' : ''}<div class="pgrid">${by.get(c).map(prCard).join('')}</div></details>`).join('');
 }
 function vDruck() {
-  const all = printsLive(), canScan = !!window.showDirectoryPicker;
+  const all = printsLive(), canScan = !!window.showDirectoryPicker, win = drWinPC();
   let h = wsTabs('druck');
-  if (!all.length) return { title: 'Werkstatt', body: h + `<div class="card empty">${ic('cube')}<p>Hier landen deine 3D-Druck-Dateien – geordnet wie auf dem Stick: Kategorien, darin „Ideen“ und „Gedruckt“. ${canScan ? 'Wähle den Ordner, in dem deine Kategorie-Ordner liegen. LifeVault übernimmt die Ordnung, Vorschaubilder, Druckzeit und Material.' : 'Den Stick-Ordner liest du am PC (Chrome oder Edge) ein. Einzelne Einträge kannst du hier von Hand anlegen.'}</p>
-      <div class="actions" style="justify-content:center">${canScan ? `<button class="btn primary" data-a="dr-scan">${ic('folder')} Stick-Ordner einlesen</button>` : ''}<button class="btn" data-a="dr-new">${ic('plus')} Eintrag</button></div></div>` };
-  const done = all.filter(p => p.status === 'gedruckt').length, last = +(localStorage.getItem('sv_dr_scan') || 0);
+  if (!all.length) return { title: 'Werkstatt', body: h + `<div class="card empty">${ic('cube')}<p>Hier landen deine 3D-Druck-Dateien – geordnet wie in deinem Ordner: Kategorien, darin „Ideen“ und „Gedruckt“. ${canScan ? 'Wähle den Ordner, in dem deine Kategorie-Ordner liegen. LifeVault übernimmt die Ordnung, Vorschaubilder, Druckzeit und Material.' : 'Den Ordner liest du am PC ein (Chrome, Edge oder Opera). Einzelne Einträge kannst du hier von Hand anlegen.'}</p>
+      <div class="actions" style="justify-content:center">${canScan ? `<button class="btn primary" data-a="dr-scan">${ic('folder')} Ordner einlesen</button>` : ''}<button class="btn" data-a="dr-new">${ic('plus')} Eintrag</button></div></div>` };
+  const done = all.filter(p => p.status === 'gedruckt').length, last = +(localStorage.getItem('sv_dr_scan') || 0), ender = all.filter(prEnder).length;
   h += `<input class="inp" id="drq" data-a-input="drq" value="${esc(UI.drQ || '')}" placeholder="Druck suchen …" aria-label="Druck suchen" autocomplete="off">
     <div class="chips dr-filter">${[['', 'Alle'], ...DR_STATUS].map(([k, l]) => `<button class="chip btnlike ${(UI.drSt || '') === k ? 'on' : ''}" data-a="dr-st" data-v="${k}">${l}</button>`).join('')}</div>
-    <div class="dr-row2"><select class="inp dr-catsel" data-a-change="dr-cat" aria-label="Kategorie"><option value="">Alle Kategorien</option>${drCats().map(c => `<option ${UI.drCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
-      <button class="chip btnlike ${UI.drOnly === 'fav' ? 'on' : ''}" data-a="dr-only" data-v="fav" aria-label="Nur Favoriten" title="Nur Favoriten">${ic('star')}</button><button class="chip btnlike ${UI.drOnly === 'again' ? 'on' : ''}" data-a="dr-only" data-v="again" aria-label="Nur „Nochmal drucken“" title="Nur „Nochmal drucken“">${ic('refresh')}</button></div>
+    <div class="dr-row2"><select class="inp dr-catsel" data-a-change="dr-cat" aria-label="Kategorie"><option value="">Alle Kategorien</option>${drCats().map(c => `<option value="${esc(c)}" ${UI.drCat === c ? 'selected' : ''}>${esc(drCatLabel(c))}</option>`).join('')}</select>
+      <button class="chip btnlike ${UI.drOnly === 'fav' ? 'on' : ''}" data-a="dr-only" data-v="fav" aria-label="Nur Favoriten" title="Nur Favoriten">${ic('star')}</button><button class="chip btnlike ${UI.drOnly === 'again' ? 'on' : ''}" data-a="dr-only" data-v="again" aria-label="Nur „Nochmal drucken“" title="Nur „Nochmal drucken“">${ic('refresh')}</button>${ender ? `<button class="chip btnlike ${UI.drOnly === 'ender' ? 'on' : ''}" data-a="dr-only" data-v="ender" aria-label="Nur mit Ender-G-Code" title="Nur mit Ender-G-Code">Ender</button>` : ''}</div>
     <div class="fil-sum"><span><b>${all.length}</b> Einträge</span><span><b>${done}</b> gedruckt</span>${last ? `<span>eingelesen ${fmtDate(new Date(last).toISOString().slice(0, 10))}</span>` : ''}</div>
-    <div class="fil-acts">${canScan ? `<button class="btn" data-a="dr-rescan">${ic('refresh')} Neu einlesen</button>` : ''}<button class="btn" data-a="dr-new">${ic('plus')} Eintrag</button></div>
+    <div class="fil-acts">${canScan ? `<button class="btn" data-a="dr-rescan">${ic('refresh')} Neu einlesen</button>` : ''}<button class="btn" data-a="dr-new">${ic('plus')} Eintrag</button>${win && !drHelperOn() ? `<button class="btn ghost" data-a="dr-helper">${ic('tool')} PC-Helfer</button>` : ''}</div>
     <div id="drlist" style="margin-top:12px">${drList()}</div>`;
   return { title: 'Werkstatt', body: h };
 }
 function drFileRow(pr, f) {
-  const st = prStored(pr, f.path);
-  return `<div class="row dr-file"><span class="ico">${ic('file')}</span><span class="grow"><b>${esc(f.name)}</b><small>${esc([fmtSize(f.size || 0), st ? 'in LifeVault' : 'auf dem Stick'].join(' · '))}</small></span>
+  const st = prStored(pr, f.path), gc = DR_GCODE.test(f.name || '');
+  const where = st ? 'in LifeVault' : (pr.files || []).some(x => x.path === f.path) ? 'im Ordner' : '';
+  const what = gc ? (DR_PRINTER[f.printer] ? `G-Code ${DR_PRINTER[f.printer]}` : 'G-Code') : DR_DOC.test(f.name || '') ? 'Anleitung' : '';
+  return `<div class="row dr-file"><span class="ico">${ic(gc ? 'layers' : 'file')}</span><span class="grow"><b>${esc(f.name)}</b><small>${esc([what, fmtSize(f.size || 0), where].filter(Boolean).join(' · '))}</small></span>
     <button class="icon-btn" data-a="dr-open" data-id="${pr.id}" data-path="${esc(f.path)}" aria-label="Öffnen" title="Öffnen (herunterladen)">${ic('download')}</button>
     <button class="icon-btn" data-a="dr-fmenu" data-id="${pr.id}" data-path="${esc(f.path)}" aria-label="Mehr">${ic('more')}</button></div>`;
 }
@@ -4376,11 +4519,13 @@ function vDr(id) {
   let h = `<div class="card dr-hero"><span class="pimg big">${t ? `<img data-full="${t.id}" alt="">` : ic('cube')}</span></div>
     <div class="seg dr-seg">${DR_STATUS.map(([k, l]) => `<button data-a="dr-status" data-id="${p.id}" data-v="${k}" class="${p.status === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="chips" style="margin:10px 0 4px"><button class="chip btnlike ${p.fav ? 'on' : ''}" data-a="dr-flag" data-id="${p.id}" data-f="fav">${ic('star')} Favorit</button><button class="chip btnlike ${p.again ? 'on' : ''}" data-a="dr-flag" data-id="${p.id}" data-f="again">${ic('refresh')} Nochmal drucken</button></div>`;
-  if (p.missing) h += `<p class="hint lowtxt">Beim letzten Einlesen nicht mehr im Stick-Ordner gefunden.</p>`;
-  const info = [['Kategorie', p.cat || '–'], p.folder ? ['Ordner', p.folder] : null, p.time ? ['Druckzeit', p.time] : null, p.material ? ['Material', p.material] : null, p.weight ? ['Filament', fmtG(p.weight)] : null, p.designer ? ['Designer', p.designer] : null].filter(Boolean);
+  if (p.missing) h += `<p class="hint lowtxt">Beim letzten Einlesen nicht mehr im Ordner gefunden.</p>`;
+  const onPC = drWinPC() && (p.files || []).length && !p.missing, model = drModelFile(p), main = drMainFile(p), ender = prGcodes(p).filter(f => f.printer !== 'ad3x');
+  if (onPC) h += `<div class="fil-acts dr-pc" style="margin-top:12px"><button class="btn" data-a="dr-pc" data-v="ordner" data-path="${esc(main.path)}">${ic('folder')} Ordner öffnen</button>${model ? `<button class="btn" data-a="dr-pc" data-v="slicer" data-path="${esc(model.path)}">${ic('cube')} Im Slicer öffnen</button>` : ''}${ender.length === 1 ? `<button class="btn primary" data-a="dr-pc" data-v="drucken" data-path="${esc(ender[0].path)}">${ic('layers')} Am Ender drucken</button>` : ''}</div>`;
+  const info = [['Kategorie', drCatLabel(p.cat)], p.folder ? ['Ordner', p.folder] : null, p.time ? ['Druckzeit', p.time] : null, p.material ? ['Material', p.material] : null, p.weight ? ['Filament', fmtG(p.weight)] : null, p.designer ? ['Designer', p.designer] : null, prEnder(p) ? ['Ender', 'G-Code liegt bereit'] : null].filter(Boolean);
   h += `<dl class="card pad fil-info" style="margin-top:10px">${info.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
   if (p.source) h += `<div class="fil-acts" style="margin-top:10px"><a class="btn" href="${esc(filShopUrl(p.source))}" target="_blank" rel="noopener">${ic('open')} Quelle öffnen</a></div>`;
-  h += `<section style="margin-top:18px"><div class="sec-h"><h2>Dateien</h2><button class="btn small" data-a="dr-addfile" data-id="${p.id}">${ic('plus')} Datei</button></div>${files.length ? `<div class="card">${files.map(f => drFileRow(p, f)).join('')}</div>` : '<p class="hint">Keine Datei – füge eine hinzu oder lies den Stick-Ordner ein.</p>'}</section>`;
+  h += `<section style="margin-top:18px"><div class="sec-h"><h2>Dateien</h2><button class="btn small" data-a="dr-addfile" data-id="${p.id}">${ic('plus')} Datei</button></div>${files.length ? `<div class="card">${files.map(f => drFileRow(p, f)).join('')}</div>` : '<p class="hint">Keine Datei – füge eine hinzu oder lies den Ordner ein.</p>'}</section>`;
   h += `<section style="margin-top:18px"><div class="sec-h"><h2>Notiz</h2></div><textarea class="inp autogrow" data-min="72" data-bind="prints.${p.id}.note" placeholder="z. B. Einstellungen, was beim Druck auffiel …">${esc(p.note || '')}</textarea></section>`;
   h += `<section style="margin-top:18px"><div class="sec-h"><h2>Fotos vom Druck</h2><button class="btn small" data-a="dr-photo-add" data-id="${p.id}">${ic('camera')} Foto</button></div>${photos.length ? `<div class="photos">${photos.map(a => `<button class="ph" data-a="dr-photo" data-id="${a.id}" aria-label="Foto"><img data-thumb="${a.id}" alt=""></button>`).join('')}</div>` : '<p class="hint">Noch kein Foto.</p>'}</section>`;
   return { title: p.name, back: '/druck', actions: `<button class="icon-btn" data-a="dr-menu" data-id="${p.id}" aria-label="Mehr">${ic('more')}</button>`, body: h };
@@ -4402,13 +4547,13 @@ function drModal(id) {
   (m, done) => {
     const F = $('form', m); let st = 'idee';
     $$('[data-st]', m).forEach(b => b.onclick = () => { st = b.dataset.st; $$('[data-st]', m).forEach(x => x.classList.toggle('on', x === b)); });
-    if (p) $('[data-del]', m).onclick = async () => { done(null); if (await confirmModal({ title: `„${p.name}“ löschen?`, text: 'Der Eintrag kommt in den Papierkorb. Dateien auf dem Stick bleiben unberührt.' })) { del('prints', p); go('/druck'); } };
+    if (p) $('[data-del]', m).onclick = async () => { done(null); if (await confirmModal({ title: `„${p.name}“ löschen?`, text: 'Der Eintrag kommt in den Papierkorb. Die Dateien im Ordner bleiben unberührt.' })) { del('prints', p); go('/druck'); } };
     F.onsubmit = async ev => {
       ev.preventDefault();
       const file = F.file && F.file.files[0];
       const name = F.name.value.trim() || (file ? prettyName(file.name) : ''); if (!name) { F.name.focus(); return; }
       const props = { name, cat: F.cat.value.trim() || 'Ohne Kategorie', source: F.source.value.trim(), time: F.time.value.trim(), material: F.material.value.trim(), designer: F.designer.value.trim() };
-      if (p) { Object.assign(p, props); touch('prints', p); done(true); render(); return; }
+      if (p) { Object.assign(p, props, { edited: true }); touch('prints', p); done(true); render(); return; }
       const n = add('prints', { ...props, key: '', status: st, scanStatus: '', scanCat: '', folder: '', files: [], note: '', fav: false, again: false, weight: null, missing: false, sig: '' });
       done(true);
       if (file) { const pm = progressModal('Datei wird gespeichert'); if (await drStoreFile(n, file.name, file)) await prApplyInfo(n, file); pm.close(); }
@@ -4429,13 +4574,14 @@ async function drAddPhotos(pr, files) {
 }
 
 Object.assign(ACT, {
-  'dr-scan': async () => { if (!window.showDirectoryPicker) { toast('Ordner einlesen geht nur am PC in Chrome oder Edge', 'err'); return; } let h; try { h = await showDirectoryPicker({ id: 'lifevault-druck', mode: 'read' }); } catch (e) { return; } try { await idbPut('meta', h, DR_ROOT_KEY); } catch (e) { /* Handle nicht speicherbar */ } drRunScan(h); },
+  'dr-scan': async () => { if (!window.showDirectoryPicker) { toast('Ordner einlesen geht nur am PC in Chrome, Edge oder Opera', 'err'); return; } let h; try { h = await showDirectoryPicker({ id: 'lifevault-druck', mode: 'read' }); } catch (e) { return; } try { await idbPut('meta', h, DR_ROOT_KEY); } catch (e) { /* Handle nicht speicherbar */ } drRunScan(h); },
   'dr-rescan': async () => { const h = await drRoot(true); if (h) drRunScan(h); else ACT['dr-scan'](); },
   'dr-new': () => drModal(),
   'dr-menu': el => {
     const p = byId('prints', el.dataset.id); if (!p) return;
     menuModal([{ label: 'Bearbeiten', icon: 'edit', fn: () => drModal(p.id) },
-      { label: 'Löschen', icon: 'trash', danger: true, fn: async () => { if (await confirmModal({ title: `„${p.name}“ löschen?`, text: 'Der Eintrag kommt in den Papierkorb. Dateien auf dem Stick bleiben unberührt.' })) { del('prints', p); go('/druck'); } } }]);
+      (p.files || []).length ? { label: 'Für Claude zum Slicen (kopieren)', icon: 'copy', fn: () => drForClaude(p) } : null,
+      { label: 'Löschen', icon: 'trash', danger: true, fn: async () => { if (await confirmModal({ title: `„${p.name}“ löschen?`, text: 'Der Eintrag kommt in den Papierkorb. Die Dateien im Ordner bleiben unberührt.' })) { del('prints', p); go('/druck'); } } }].filter(Boolean));
   },
   'dr-status': el => { const p = byId('prints', el.dataset.id); if (!p) return; p.status = el.dataset.v; touch('prints', p); render(); },
   'dr-flag': el => { const p = byId('prints', el.dataset.id); if (!p) return; p[el.dataset.f] = !p[el.dataset.f]; touch('prints', p); render(); },
@@ -4444,12 +4590,18 @@ Object.assign(ACT, {
   'dr-open': el => { const p = byId('prints', el.dataset.id); if (p) drOpenFile(p, el.dataset.path); },
   'dr-fmenu': el => {
     const p = byId('prints', el.dataset.id), path = el.dataset.path; if (!p) return;
-    const st = prStored(p, path), onStick = (p.files || []).some(f => f.path === path);
+    const st = prStored(p, path), inDir = (p.files || []).some(f => f.path === path), f = (p.files || []).find(x => x.path === path), pc = inDir && drWinPC() && !p.missing;
+    const gc = f && DR_GCODE.test(f.name) && f.printer !== 'ad3x', model = f && DR_EXT.test(f.name) && !DR_GCODE.test(f.name);
     menuModal([
-      { label: st ? 'Aus LifeVault entfernen' : 'In LifeVault speichern', icon: st ? 'trash' : 'download', fn: () => { if (st && !onStick) deleteAtt(st); else drToggleStore(p, path); } },
-      onStick ? { label: 'Pfad kopieren', icon: 'copy', fn: async () => toast(await copyText(path) ? 'Pfad kopiert' : path) } : null
+      pc && gc ? { label: 'Am Ender drucken', icon: 'layers', fn: () => drHelper('drucken', path) } : null,
+      pc && model ? { label: 'Im Slicer öffnen', icon: 'cube', fn: () => drHelper('slicer', path) } : null,
+      pc ? { label: 'Im Ordner zeigen', icon: 'folder', fn: () => drHelper('ordner', path) } : null,
+      { label: st ? 'Aus LifeVault entfernen' : 'In LifeVault speichern', icon: st ? 'trash' : 'download', fn: () => { if (st && !inDir) deleteAtt(st); else drToggleStore(p, path); } },
+      inDir ? { label: 'Pfad kopieren', icon: 'copy', fn: async () => toast(await copyText(path) ? 'Pfad kopiert' : path) } : null
     ].filter(Boolean));
   },
+  'dr-pc': el => drHelper(el.dataset.v, el.dataset.path),
+  'dr-helper': () => drHelperModal(),
   'dr-addfile': el => { const p = byId('prints', el.dataset.id); if (!p) return; pickFile(async f => { const pm = progressModal('Datei wird gespeichert'); const ok = await drStoreFile(p, f.name, f); if (ok && !prThumb(p)) await prApplyInfo(p, f); pm.close(); render(); }); },
   'dr-photo-add': el => {
     const p = byId('prints', el.dataset.id); if (!p) return;

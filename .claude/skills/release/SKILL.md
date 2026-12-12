@@ -26,6 +26,7 @@ Hochgeladen werden dürfen nur:
 
 - App: `index.html`, `sw.js`, `manifest.webmanifest`, `icon-*.png`, `icon.svg`, `icon-maskable.svg`, `kalender-bild.webp`
 - Push-Dienst: `dienst/erinnerungen.mjs` (läuft im Daten-Repo als GitHub Action, enthält keine Daten oder Schlüssel)
+- PC-Helfer: `windows/LifeVault-Helfer-einrichten.bat` (von Benny am 12.12.2026 freigegeben; ohne persönliche Pfade, IP oder Passwörter – vor dem Hochladen prüfen)
 - Projekt: `CLAUDE.md`, `.gitignore`, `.mcp.json`, alles unter `.claude/` außer `.claude/settings.local.json`
 
 Liegt etwas anderes geändert oder neu im Ordner (z. B. `lifevault-daten-….json`-Sicherungen, Screenshots, `.playwright-mcp/`, Testdaten): **nicht** hinzufügen, Benny fragen. Sicherungen und Testdaten enthalten echte Einträge und gehören nie ins Repo.
@@ -69,6 +70,7 @@ Bisherige Versionen zur Orientierung:
 | 3.6.2 | 21.11.2026 | klein | Kalender passt auch bei großer Systemschrift (Tage nicht mehr über Rand und Legende), Zeugnis-Durchschnitt im Schuljahr-Kasten |
 | 3.7.0 | 29.11.2026 | mittel | neuer Bereich Filament (Spulen, Druck eintragen, G-Code lesen, Wiegen, Nachkauf-Aufgabe), Suche als Lupe oben |
 | 3.8.0 | 04.12.2026 | mittel | „Werkstatt“ statt „Filament“: Reiter Filament, Bauteile (Regal-Layout mit nummerierten Schubladen, Suche mit Schublade, Bestand für Claude) und 3D-Druck (Stick-Ordner einlesen, Vorschaubilder, Status, Dateien, Fotos) |
+| 3.9.0 | 12.12.2026 | mittel | 3D-Druck als Bibliothek am PC: Unterkategorien, Projektordner, gleiche Namen = ein Projekt (3MF + G-Code + Anleitung), „Noch einsortieren“ (_Eingang), Ender-Schild für G-Codes, alte Einträge aufgeräumt; am Windows-PC „Ordner öffnen“, „Im Slicer öffnen“, „Am Ender drucken“ über den PC-Helfer, „Für Claude zum Slicen“ |
 
 Ohne eigene Nummer: der zweite Upload am 24.09. (dieselben Dateien noch einmal) und die Claude-Code-Einrichtung am 16.11. (an der App hat sich nichts geändert). Neue Versionen hier unten in der Tabelle ergänzen.
 
