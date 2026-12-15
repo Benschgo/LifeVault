@@ -523,6 +523,13 @@ button.stat:hover{border-color:var(--accent);border-top-color:var(--tone,var(--a
 .fil-acts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
 .sec-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .st-chips{margin:8px 0 2px}
+.fil-places{margin:0 0 10px}
+.fil-psec+.fil-psec{margin-top:14px}
+.fil-ph{display:flex;align-items:baseline;gap:8px;margin:12px 0 8px;font-family:var(--font-d);font-size:1.05rem;font-weight:600;border-left:3px solid var(--line-strong);padding-left:8px}
+.fil-ph small{color:var(--muted);font-weight:400;font-size:.85rem;font-family:inherit}
+.fil-psec[data-p=""] .fil-ph{border-left-color:var(--accent)}
+.sp-place{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.sp-place .chip{font-size:.8rem}
+.fil-pick button small{opacity:.7;font-size:.8em}
 .sp-tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
 .sp-stock{display:inline-flex;align-items:center;gap:4px;padding:1px 7px 1px 5px;border-radius:var(--radius-s);border:1px solid var(--line);border-left:3px solid var(--line-strong);font-family:var(--font-d);font-size:.78rem;color:var(--text);width:max-content;max-width:100%}
 .sp-stock svg{width:13px;height:13px}
@@ -1845,7 +1852,7 @@ function progressModal(title) {
 /* =====================================================================
    Oberfläche Teil 1: Dialoge, Router, Ansichten (Start, Schuljahr/Kategorie, Lernfeld, Unterlage)
    ===================================================================== */
-const UI = { filter: ['alle', 'schule', 'alltag'].includes(localStorage.getItem('sv_space')) ? localStorage.getItem('sv_space') : 'alle', ftab: 'docs', fid: null, dkind: 'all', dq: '', dsort: 'date', tfilter: 'open', tfield: '', q: '', attachDoc: null, rerender: false, focusTag: false, calTab: 'month', calFilter: 'alle', calRef: null, turnusAnchor: null };
+const UI = { filPlace: (() => { try { const v = localStorage.getItem('sv_fil_place') || ''; return ['kubschuetz', 'dresden'].includes(v) ? v : ''; } catch (e) { return ''; } })(), filter: ['alle', 'schule', 'alltag'].includes(localStorage.getItem('sv_space')) ? localStorage.getItem('sv_space') : 'alle', ftab: 'docs', fid: null, dkind: 'all', dq: '', dsort: 'date', tfilter: 'open', tfield: '', q: '', attachDoc: null, rerender: false, focusTag: false, calTab: 'month', calFilter: 'alle', calRef: null, turnusAnchor: null };
 let deferredInstall = null;
 const FWORD_ALL = 'Lernfeld/Kategorie';
 function setFilter(v) { if (!['alle', 'schule', 'alltag'].includes(v)) return; UI.filter = v; UI.tfield = ''; localStorage.setItem('sv_space', v); }
@@ -3428,6 +3435,11 @@ Object.assign(ACT, {
 const FIL_MATS = ['PLA', 'PLA+', 'PETG', 'TPU', 'ABS', 'ASA', 'Silk', 'PC', 'Nylon', 'Andere'];
 const FIL_DENSITY = { PLA: 1.24, 'PLA+': 1.24, Silk: 1.24, PETG: 1.27, TPU: 1.21, ABS: 1.04, ASA: 1.07, PC: 1.2, Nylon: 1.14 };   // g/cm³, nur für G-Code mit Meterangabe
 const FIL_LOW = 100;   // Standard: ab so viel Gramm gilt eine Spule als fast leer
+// Orte der Spulen – fest, damit LifeVault aus dem Drucker eines G-Codes den Ort ableiten kann
+const FIL_PLACES = [{ id: 'kubschuetz', name: 'Kubschütz', printer: 'ad3x', dev: 'Flashforge' }, { id: 'dresden', name: 'Dresden', printer: 'ender', dev: 'Ender' }];
+const filPlace = f => FIL_PLACES.some(x => x.id === f.place) ? f.place : '';
+const filPlaceName = id => (FIL_PLACES.find(x => x.id === id) || { name: 'Ort fehlt' }).name;
+const placeOfPrinter = pr => (FIL_PLACES.find(x => x.printer === pr) || { id: '' }).id;
 const FIL_COLORS = ['#111111', '#f4f4f4', '#9ca3af', '#dc2626', '#f97316', '#facc15', '#16a34a', '#2563eb', '#7c3aed', '#ec4899', '#8b5a2b', '#c0c0c0'];
 const FIL_SIZES = [250, 500, 1000, 2000];
 const FIL_KIND = { print: ['minus', 'Druck'], weigh: ['scale', 'Gewogen'], new: ['refresh', 'Neue Rolle'], fix: ['edit', 'Von Hand geändert'] };
@@ -3469,13 +3481,14 @@ function spoolSVG(f, size = 58, big = false) {
     ${big ? `<text x="50" y="54" text-anchor="middle" class="sp-pct">${Math.round(p * 100)}%</text>` : `<circle cx="50" cy="50" r="5" fill="var(--bg)" stroke="var(--line-strong)" stroke-width="1.5"/>`}
   </svg>`;
 }
-function filCard(f) {
+function filCard(f, askPlace) {
   const low = filIsLow(f);
   return `<div class="card spool${low ? ' low' : ''}${f.archived ? ' arch' : ''}" style="--fc:${filColor(f)}" data-a="nav" data-to="/fil/${f.id}">
     ${spoolSVG(f)}
     <div class="sp-t"><b>${esc(f.name)}</b><small>${esc([f.material, f.brand].filter(Boolean).join(' · ') || ' ')}</small>${(f.unweighed && !f.archived) || filStock(f) ? `<span class="sp-tags">${f.unweighed && !f.archived ? `<span class="sp-need">${ic('scale')} Noch wiegen</span>` : ''}${filStock(f) ? `<span class="sp-stock">${ic('layers')} +${filStock(f)} auf Lager</span>` : ''}</span>` : ''}
       <div class="sp-g"><span class="${low ? 'lowtxt' : ''}">${fmtG(filRest(f))}</span><small> von ${fmtG(filTotal(f))}</small></div>
-      <div class="bar"><i style="width:${(filPct(f) * 100).toFixed(1)}%"></i></div></div>
+      <div class="bar"><i style="width:${(filPct(f) * 100).toFixed(1)}%"></i></div>
+      ${askPlace && !f.archived ? `<div class="sp-place">${FIL_PLACES.map(x => `<button type="button" class="chip btnlike" data-a="fil-place" data-id="${f.id}" data-p="${x.id}">${x.name}</button>`).join('')}</div>` : ''}</div>
     ${f.archived ? '' : `<div class="sp-btns"><button class="icon-btn" data-a="fil-use" data-id="${f.id}" aria-label="Druck eintragen" title="Druck eintragen">${ic('minus')}</button><button class="icon-btn" data-a="fil-weigh" data-id="${f.id}" aria-label="Spule wiegen" title="Spule wiegen">${ic('scale')}</button></div>`}
   </div>`;
 }
@@ -3637,6 +3650,7 @@ function filModal(id) {
     <p class="fil-after" data-res></p>`;
   return askModal(`<h3>${f ? 'Spule bearbeiten' : 'Neue Spule'}</h3><form>
     <label class="lbl">Name</label><input class="inp" name="name" value="${esc(f ? f.name : '')}" placeholder="z. B. PLA Schwarz" autocomplete="off">
+    <label class="lbl">Ort</label><div class="seg fil-pick">${FIL_PLACES.map(x => `<button type="button" data-place="${x.id}" class="${(f ? filPlace(f) : UI.filPlace) === x.id ? 'on' : ''}">${x.name} <small>${x.dev}</small></button>`).join('')}</div>
     <div class="two"><div><label class="lbl">Material</label><select class="inp" name="mat">${FIL_MATS.map(x => `<option ${x === mat ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
       <div><label class="lbl">Marke</label><input class="inp" name="brand" list="fil-brands" value="${esc(f ? f.brand || '' : '')}" placeholder="z. B. Sunlu" autocomplete="off"><datalist id="fil-brands">${brands.map(b => `<option value="${esc(b)}">`).join('')}</datalist></div></div>
     <label class="lbl">Farbe</label><div class="colors fil-colors">${FIL_COLORS.map(c => `<button type="button" data-fc="${c}" style="background:${c}" class="${c === col ? 'on' : ''}" aria-label="Farbe"></button>`).join('')}<label class="fil-cpick ${FIL_COLORS.includes(col) ? '' : 'on'}" title="Eigene Farbe"><input type="color" name="color" value="${col}" aria-label="Eigene Farbe"></label></div>
@@ -3659,6 +3673,7 @@ function filModal(id) {
     const F = $('form', m); let color = col, st = 'new';
     const mark = b => { $$('[data-fc]', m).forEach(x => x.classList.toggle('on', x === b)); $('.fil-cpick', m).classList.toggle('on', !b); };
     $$('[data-fc]', m).forEach(b => b.onclick = () => { color = b.dataset.fc; F.color.value = color; mark(b); });
+    $$('[data-place]', m).forEach(b => b.onclick = () => $$('[data-place]', m).forEach(x => x.classList.toggle('on', x === b)));
     F.color.oninput = () => { color = F.color.value; mark(null); };
     const tot = () => numIn(F.total.value) > 0 ? numIn(F.total.value) : 1000;
     const res = $('[data-res]', m);
@@ -3702,7 +3717,8 @@ function filModal(id) {
       ev.preventDefault();
       const name = F.name.value.trim(); if (!name) { F.name.focus(); return; }
       const t = tot(), ns = Math.min(99, filStock({ stock: F.stock.value }));
-      const props = { name, material: F.mat.value, brand: F.brand.value.trim(), color, total: t, low: numIn(F.low.value) ?? FIL_LOW, lowV: 2, price: F.price.value.trim(), dia: F.dia.value, shop: F.shop.value.trim(), note: F.note.value.trim() };
+      const pl = ($('[data-place].on', m) || {}).dataset;
+      const props = { ...(pl && pl.place ? { place: pl.place } : {}), name, material: F.mat.value, brand: F.brand.value.trim(), color, total: t, low: numIn(F.low.value) ?? FIL_LOW, lowV: 2, price: F.price.value.trim(), dia: F.dia.value, shop: F.shop.value.trim(), note: F.note.value.trim() };
       if (f) {
         const restIn = numIn(F.rest.value), nr = restIn == null ? filRest(f) : Math.max(0, restIn);
         const sb = filStock(f);
@@ -3932,19 +3948,25 @@ function filDelete(f) {
 
 /* ---------- Ansichten ---------- */
 function vFilament() {
-  const all = filsLive(), act = filsActive(), arch = all.filter(f => f.archived).sort((a, b) => cmp(a.name, b.name));
+  const all = filsLive(), arch = all.filter(f => f.archived).sort((a, b) => cmp(a.name, b.name)), view = UI.filPlace;
+  const act = filsActive().filter(f => !view || filPlace(f) === view);   // Summe und Liste gelten für den gewählten Ort
   if (!all.length) return { title: 'Werkstatt', body: wsTabs('filament') + `<div class="card empty">${ic('spool')}<p>Hier verwaltest du dein Filament. Lege deine Spulen an. Nach jedem Druck trägst du die Gramm aus dem Slicer ein, liest sie aus der G-Code-Datei oder wiegst die Spule – so weißt du immer, was noch da ist.</p><button class="btn primary" data-a="fil-new">${ic('plus')} Erste Spule anlegen</button></div>` };
-  const mats = [...new Set(act.map(f => f.material).filter(Boolean))];
+  const mats = [...new Set(filsActive().filter(f => !view || [view, ''].includes(filPlace(f))).map(f => f.material).filter(Boolean))];
   if (UI.filMat && !mats.includes(UI.filMat)) UI.filMat = '';
-  const shown = act.filter(f => !UI.filMat || f.material === UI.filMat);
+  const noPlace = view ? filsActive().filter(f => !filPlace(f)) : [];   // bei gewähltem Ort zusätzlich „Ort fehlt“
+  const shown = [...act, ...noPlace].filter(f => !UI.filMat || f.material === UI.filMat);
   const lowN = act.filter(filIsLow).length, stock = act.reduce((n, f) => n + filRest(f), 0), rolls = act.reduce((n, f) => n + filStock(f), 0);
   const m0 = today().slice(0, 7), month = live('filLog').filter(l => (l.date || '').startsWith(m0)).reduce((n, l) => n + filUsed(l), 0);
   let h = `<div class="fil-sum"><span><b>${act.length}</b> ${act.length === 1 ? 'Spule' : 'Spulen'}</span><span><b>${fmtG(stock)}</b> auf den Spulen</span>${rolls ? `<span><b>${rolls}</b> ${rolls === 1 ? 'volle Rolle' : 'volle Rollen'} auf Lager</span>` : ''}<span><b>${fmtG(month)}</b> diesen Monat verdruckt</span>${lowN ? `<span class="lowtxt"><b>${lowN}</b> fast leer</span>` : ''}${act.some(f => f.unweighed) ? `<span class="needtxt"><b>${act.filter(f => f.unweighed).length}</b> noch wiegen</span>` : ''}</div>`;
   h += `<div class="fil-acts"><button class="btn primary" data-a="fil-use">${ic('minus')} Druck eintragen</button><button class="btn" data-a="fil-gcode">${ic('file')} G-Code</button></div>`;
   h += `<p class="hint fil-tip"><span class="mob">Am Handy: G-Code-Datei in der Datei-App teilen und LifeVault wählen.</span><span class="desk">Du kannst die G-Code-Datei auch einfach hierher ziehen.</span></p>`;
   h += `<section><div class="sec-h"><h2>Spulen</h2><span class="sec-btns"><button class="btn small ghost" data-a="fil-spools" title="Gewichte der leeren Spulen je Marke">${ic('scale')} Leere Spulen</button><button class="btn small" data-a="fil-new">${ic('plus')} Spule</button></span></div>`;
+  h += `<div class="seg fil-places">${[{ id: '', name: 'Alle' }, ...FIL_PLACES].map(x => `<button type="button" data-a="fil-place-view" data-v="${x.id}" class="${view === x.id ? 'on' : ''}">${x.name}</button>`).join('')}</div>`;
   if (mats.length > 1) h += `<div class="chips fil-mats"><button class="chip btnlike ${!UI.filMat ? 'on' : ''}" data-a="fil-mat" data-v="">Alle</button>${mats.map(x => `<button class="chip btnlike ${UI.filMat === x ? 'on' : ''}" data-a="fil-mat" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
-  h += shown.length ? `<div class="spools">${shown.map(filCard).join('')}</div>` : `<p class="hint">Keine Spule ${UI.filMat ? 'mit diesem Material' : 'aktiv'}.</p>`;
+  const groups = [...FIL_PLACES.map(x => ({ id: x.id, name: x.name, dev: x.dev })), { id: '', name: 'Ort fehlt', dev: '' }].filter(g => !view || g.id === view || g.id === '');
+  const secs = groups.map(g => ({ g, list: shown.filter(f => filPlace(f) === g.id) })).filter(s => s.list.length);
+  h += secs.length ? secs.map(({ g, list }) => `<div class="fil-psec" data-p="${g.id}"><h3 class="fil-ph">${g.name}${g.dev ? ` <small>${g.dev}</small>` : '<small>Tippe den Ort an, an dem die Spule liegt</small>'}</h3><div class="spools">${list.map(f => filCard(f, !g.id)).join('')}</div></div>`).join('')
+    : `<p class="hint">Keine Spule ${UI.filMat ? 'mit diesem Material' : view ? 'in ' + filPlaceName(view) : 'aktiv'}.</p>`;
   if (arch.length) h += `<details class="more fil-arch"><summary>${ic('layers')} Ausgeblendet (${arch.length})</summary><div class="spools">${arch.map(filCard).join('')}</div></details>`;
   h += '</section>';
   return { title: 'Werkstatt', body: wsTabs('filament') + h };
@@ -3975,7 +3997,7 @@ function vFil(id) {
     <div class="stat"><small>30 Tage</small><b>${fmtG(used30)}</b><span>verbraucht</span></div></div>`;
   h += `<section><div class="sec-h"><h2>Verlauf</h2></div>${logs.length ? `<div class="card">${logs.slice(0, 50).map((l, i) => filLogRow(l, i === 0)).join('')}</div>` : '<p class="hint">Noch nichts eingetragen.</p>'}</section>`;
   const sg = filSpoolGuess(f);
-  const info = [['Leere Spule', numIn(f.spool) != null ? fmtG(f.spool) : sg != null ? `${fmtG(sg)} (${f.brand.trim()})` : '–'], ['Warnen ab', fmtG(filLowAt(f))], ['Durchmesser', `${String(f.dia || '1.75').replace('.', ',')} mm`], f.price ? ['Preis', f.price] : null, f.note ? ['Notiz', f.note] : null].filter(Boolean);
+  const info = [['Ort', filPlace(f) ? `${filPlaceName(filPlace(f))} (${FIL_PLACES.find(x => x.id === filPlace(f)).dev})` : 'Ort fehlt'], ['Leere Spule', numIn(f.spool) != null ? fmtG(f.spool) : sg != null ? `${fmtG(sg)} (${f.brand.trim()})` : '–'], ['Warnen ab', fmtG(filLowAt(f))], ['Durchmesser', `${String(f.dia || '1.75').replace('.', ',')} mm`], f.price ? ['Preis', f.price] : null, f.note ? ['Notiz', f.note] : null].filter(Boolean);
   h += `<section style="margin-top:20px"><div class="sec-h"><h2>Angaben</h2><button class="btn small" data-a="fil-edit" data-id="${f.id}">${ic('edit')} Bearbeiten</button></div><dl class="card pad fil-info">${info.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>`;
   return { title: f.name, back: '/filament', actions: `<button class="icon-btn" data-a="fil-menu" data-id="${f.id}" aria-label="Mehr">${ic('more')}</button>`, body: h };
 }
@@ -3988,6 +4010,8 @@ Object.assign(ACT, {
   'fil-renew': el => { const f = byId('filaments', el.dataset.id); if (f) filRenew(f); },
   'fil-undo': el => { const l = byId('filLog', el.dataset.id); if (l && filUndo(l)) { render(); toast('Eintrag zurückgenommen'); } },
   'fil-mat': el => { UI.filMat = el.dataset.v; render(); },
+  'fil-place-view': el => { UI.filPlace = el.dataset.v || ''; try { localStorage.setItem('sv_fil_place', UI.filPlace); } catch (e) { /* egal */ } render(); },
+  'fil-place': el => { const f = byId('filaments', el.dataset.id); if (!f) return; f.place = el.dataset.p; touch('filaments', f); render(); toast(`${f.name}: ${filPlaceName(f.place)}`); },
   'fil-spools': el => filSpoolsModal(el.dataset.b),
   'fil-stock': el => {
     const f = byId('filaments', el.dataset.id); if (!f) return;
@@ -4250,7 +4274,7 @@ function stockText() {
   for (const p of parts) L.push([p.drawer != null ? p.drawer + (drawerLabel(p.drawer) ? ` (${drawerLabel(p.drawer)})` : '') : '–', p.kind || '', partTitle(p), p.pkg || '', partQty(p), p.note || ''].join(' | '));
   if (!parts.length) L.push('(noch keine Bauteile eingetragen)');
   const fil = filsActive();
-  if (fil.length) { L.push('', 'Filament: Spule | Material | Marke | noch da | auf Lager'); for (const f of fil) L.push([f.name, f.material || '', f.brand || '', fmtG(filRest(f)), filStock(f)].join(' | ')); }
+  if (fil.length) { L.push('', 'Filament: Spule | Material | Marke | Ort | noch da | auf Lager'); for (const f of fil) L.push([f.name, f.material || '', f.brand || '', filPlace(f) ? filPlaceName(filPlace(f)) : '–', fmtG(filRest(f)), filStock(f)].join(' | ')); }
   return L.join('\n');
 }
 async function copyStock() {
