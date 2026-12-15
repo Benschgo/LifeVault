@@ -74,6 +74,7 @@ Bisherige Versionen zur Orientierung:
 | 3.10.0 | 12.12.2026 | mittel | Erinnerungen pünktlich: Dienst läuft im öffentlichen Repo, cron-job.org alle 5 Minuten; Filament: leere Spule je Marke ändern („Leere Spulen“, Haken für alle Spulen der Marke), Warnen ab 100 g |
 | 3.11.0 | 12.12.2026 | mittel | Leere Spulen: mehrere Leergewichte je Marke (z. B. Pappe/Plastik) zum Auswählen bei angebrochenen Rollen, nichts wird mehr auf andere Spulen übertragen; neue Rollen werden gewogen |
 | 3.12.0 | 12.12.2026 | mittel | Filament: Rollen auf Lager je Spule (−/+, mit Rolle auf Lager nie „fast leer“, Nachkauf erst bei 0, „Neue Rolle“ nimmt eine vom Lager); neue ungewogene Rollen als „Noch wiegen“ markiert, erstes Wiegen rechnet das Leergewicht aus |
+| 3.13.0 | 15.12.2026 | mittel | Filament: Ort je Spule (Kubschütz/Dresden) mit Umschalter; Sorte = Name + Material – mit Ersatz am selben Ort kein „fast leer“, eine Nachkauf-Aufgabe je Sorte und Ort; „Am Ender drucken“ öffnet „Druck eintragen“ vorausgefüllt, Hinweis bis eingetragen |
 
 Ohne eigene Nummer: der zweite Upload am 24.09. (dieselben Dateien noch einmal) und die Claude-Code-Einrichtung am 16.11. (an der App hat sich nichts geändert). Neue Versionen hier unten in der Tabelle ergänzen.
 
