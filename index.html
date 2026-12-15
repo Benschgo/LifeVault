@@ -531,6 +531,13 @@ button.stat:hover{border-color:var(--accent);border-top-color:var(--tone,var(--a
 .sp-place{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.sp-place .chip{font-size:.8rem}
 .fil-pick button small{opacity:.7;font-size:.8em}
 .fil-alt{display:flex;align-items:center;gap:12px;margin:0 0 12px;flex-wrap:wrap}.fil-alt .ico{color:var(--muted);flex:none}.fil-alt .grow{min-width:0;flex:1 1 180px}.fil-alt small{display:block;color:var(--muted);margin-top:2px}
+.dr-fil{margin-top:12px;display:grid;gap:8px}
+.dr-fil .card,.fil-pending .fp-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dr-fil .ico,.fil-pending .ico{flex:none;color:var(--muted)}.dr-fil .grow,.fil-pending .grow{min-width:0;flex:1 1 200px}
+.dr-fil small,.fil-pending small{display:block;color:var(--muted);margin-top:2px}.dr-fil b small{display:block;font-weight:400;color:var(--muted);overflow-wrap:anywhere}
+.dr-fil-open,.fil-pending{border-left:3px solid var(--danger)}.dr-fil-open .ico,.fil-pending .ico{color:var(--danger)}
+.dr-fil-btns{display:flex;gap:8px;flex-wrap:wrap}
+.fil-pending{margin:0 0 12px;display:grid;gap:10px}.fil-pending b{overflow-wrap:anywhere}
 .sp-tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
 .sp-stock{display:inline-flex;align-items:center;gap:4px;padding:1px 7px 1px 5px;border-radius:var(--radius-s);border:1px solid var(--line);border-left:3px solid var(--line-strong);font-family:var(--font-d);font-size:.78rem;color:var(--text);width:max-content;max-width:100%}
 .sp-stock svg{width:13px;height:13px}
@@ -3612,7 +3619,10 @@ async function readSliceFile(file) {
     if (out.grams != null && !(out.grams > 0)) out.grams = null;
     if (out.meters != null && !(out.meters > 0)) out.meters = null;
   }
-  if (!out.type) out.type = ((pick(/;\s*filament_type\s*=\s*([^\r\n]+)/i) || '').split(/[;,]/)[0] || '').trim();
+  const lvf = pick(/;\s*LifeVault-Filament:\s*([^\r\n]+)/i);   // von Claude beim Slicen: „PLA Rot (PLA)“
+  if (lvf) { const m = lvf.trim().match(/^(.*?)\s*\(([^()]*)\)\s*$/); out.filName = (m ? m[1] : lvf).trim(); out.filMat = m ? m[2].trim() : ''; }
+  if (out.grams == null && out.meters == null) { const lv = pick(/;\s*LifeVault-Verbrauch:\s*([\d.,]+)\s*g/i); if (lv && parseFloat(lv.replace(',', '.')) > 0) out.grams = parseFloat(lv.replace(',', '.')); }
+  if (!out.type) out.type = ((pick(/;\s*filament_type\s*=\s*([^\r\n]+)/i) || '').split(/[;,]/)[0] || '').trim() || out.filMat || '';
   if (!out.colour) out.colour = pick(/;\s*filament_colou?r\s*=\s*(#[0-9a-f]{6})/i) || '';
   if (!out.time) {
     const t = pick(/estimated printing time[^=\r\n]*=\s*([^\r\n]+)/i);
@@ -3842,7 +3852,9 @@ function filUseModal(preset = {}) {
       const f = cur(), g = numIn(F.g.value);
       if (!f) return; if (!(g > 0)) { F.g.focus(); return; }
       try { localStorage.setItem('sv_fil_last', f.id); } catch (e) { /* egal */ }
-      const r = filChange(f, filRest(f) - g, { kind: 'print', grams: g, label: F.label.value.trim(), date: F.date.value || today(), time: (info && info.time) || '', file: (info && info.file) || '' });
+      const r = filChange(f, filRest(f) - g, { kind: 'print', grams: g, label: F.label.value.trim(), date: F.date.value || today(), time: (info && info.time) || '', file: (info && info.file) || '', ...(preset.path ? { printId: preset.printId || '', path: preset.path } : {}) });
+      const pr = preset.printId && byId('prints', preset.printId);
+      if (pr && pr.filStarted && pr.filStarted[preset.path]) { const s = { ...pr.filStarted }; delete s[preset.path]; pr.filStarted = s; touch('prints', pr); }
       done(true);
       if (preset.after) preset.after(); else render();
       toast(`−${fmtG(g)} · ${f.name}: noch ${fmtG(filRest(f))}${r.t ? ' · Nachkauf-Aufgabe angelegt' : ''}`, '', { label: 'Rückgängig', fn: () => { filUndoChange(r); render(); } });
@@ -3999,6 +4011,8 @@ function vFilament() {
   const lowN = act.filter(filIsLow).length, stock = act.reduce((n, f) => n + filRest(f), 0), rolls = act.reduce((n, f) => n + filStock(f), 0);
   const m0 = today().slice(0, 7), month = live('filLog').filter(l => (l.date || '').startsWith(m0)).reduce((n, l) => n + filUsed(l), 0);
   let h = `<div class="fil-sum"><span><b>${act.length}</b> ${act.length === 1 ? 'Spule' : 'Spulen'}</span><span><b>${fmtG(stock)}</b> auf den Spulen</span>${rolls ? `<span><b>${rolls}</b> ${rolls === 1 ? 'volle Rolle' : 'volle Rollen'} auf Lager</span>` : ''}<span><b>${fmtG(month)}</b> diesen Monat verdruckt</span>${lowN ? `<span class="lowtxt"><b>${lowN}</b> fast leer</span>` : ''}${act.some(f => f.unweighed) ? `<span class="needtxt"><b>${act.filter(f => f.unweighed).length}</b> noch wiegen</span>` : ''}</div>`;
+  const pend = filPendingPrints();
+  if (pend.length) h += `<div class="card pad fil-pending">${pend.map(({ p, f, s }) => `<div class="fp-row"><span class="ico">${ic('warn')}</span><div class="grow"><b>Noch eintragen: ${esc(p.name)} · ${s.grams != null ? fmtG(s.grams) : 'Gramm unbekannt'}</b><small>Ender-Druck gestartet am ${fmtDate(ymd(new Date(s.started)))}</small></div><button class="btn primary small" data-a="dr-filuse" data-id="${p.id}" data-path="${esc(f.path)}">Eintragen</button></div>`).join('')}</div>`;
   h += `<div class="fil-acts"><button class="btn primary" data-a="fil-use">${ic('minus')} Druck eintragen</button><button class="btn" data-a="fil-gcode">${ic('file')} G-Code</button></div>`;
   h += `<p class="hint fil-tip"><span class="mob">Am Handy: G-Code-Datei in der Datei-App teilen und LifeVault wählen.</span><span class="desk">Du kannst die G-Code-Datei auch einfach hierher ziehen.</span></p>`;
   h += `<section><div class="sec-h"><h2>Spulen</h2><span class="sec-btns"><button class="btn small ghost" data-a="fil-spools" title="Gewichte der leeren Spulen je Marke">${ic('scale')} Leere Spulen</button><button class="btn small" data-a="fil-new">${ic('plus')} Spule</button></span></div>`;
@@ -4472,6 +4486,12 @@ async function drFileInfo(file) {   // Vorschaubild, Druckzeit, Material, Gewich
   } catch (e) { info.thumb = null; }
   return info;
 }
+async function drGcodeMeta(file) {   // Verbrauch (g), von Claude?, Spule laut Kopfzeile – aus Anfang und Ende wie drPrinterOf
+  const out = { grams: null, claude: false, fil: null };
+  try { const i = await readSliceFile(file); out.grams = i.grams != null ? Math.round(i.grams * 10) / 10 : null; if (i.filName) out.fil = { name: i.filName, mat: i.filMat || '' }; } catch (e) { /* egal */ }
+  try { const s = await file.slice(0, 4000).text(); out.claude = /^;\s*ERSTELLT von Claude/im.test(s); } catch (e) { /* egal */ }
+  return out;
+}
 async function drPrinterOf(file) {   // Für welchen Drucker ist der G-Code? Erst der Dateiname, dann die Angaben am Anfang und Ende
   const n = file.name || '';
   if (/ender/i.test(n)) return 'ender';
@@ -4610,7 +4630,10 @@ async function drScan(root, prog) {
     for (const f of files) {   // Drucker nur neu bestimmen, wenn sich der G-Code geändert hat
       if (!DR_GCODE.test(f.name)) continue;
       const o = old.get(f.path);
-      f.printer = o && o.size === f.size && o.mtime === f.mtime && typeof o.printer === 'string' ? o.printer : await drPrinterOf(f.file);
+      const same = o && o.size === f.size && o.mtime === f.mtime;
+      f.printer = same && typeof o.printer === 'string' ? o.printer : await drPrinterOf(f.file);
+      const mt = same && o.grams !== undefined ? o : await drGcodeMeta(f.file);
+      f.grams = mt.grams ?? null; if (mt.claude) f.claude = true; if (mt.fil) f.fil = mt.fil;
     }
     const sig = files.map(f => `${f.name}:${f.size}:${f.mtime}`).join('|');
     const isNew = !pr, moved = !isNew && pr.key !== g.key;
@@ -4624,7 +4647,7 @@ async function drScan(root, prog) {
     }
     const main = files[0], om = old.get(main.path);
     const needInfo = isNew || (pr.sig !== sig && (!prThumb(pr) || !om || om.size !== main.size || om.mtime !== main.mtime));
-    pr.files = files.map(({ name, path, size, mtime, printer }) => printer === undefined ? { name, path, size, mtime } : { name, path, size, mtime, printer });
+    pr.files = files.map(({ name, path, size, mtime, printer, grams, claude, fil }) => ({ name, path, size, mtime, ...(printer !== undefined ? { printer } : {}), ...(grams !== undefined ? { grams } : {}), ...(claude ? { claude } : {}), ...(fil ? { fil } : {}) }));
     if (needInfo) for (const f of files) { await prApplyInfo(pr, f.file); if (prThumb(pr)) break; }
     if (pr.sig !== sig) { pr.sig = sig; if (!isNew) updated++; } else if (moved) updated++;
     if (isNew) { added++; touch('prints', pr); } else if (moved || snap(pr) !== before) touch('prints', pr);
@@ -4702,6 +4725,47 @@ function drHelper(action, path) {   // lifevault:ordner|slicer|drucken/<Pfad im 
   drLaunch(`lifevault:${action}/${encodeURIComponent(path)}`);
   toast(action === 'drucken' ? 'Druck-Fenster wird geöffnet …' : action === 'slicer' ? 'Slicer wird geöffnet …' : 'Ordner wird geöffnet …');
 }
+/* Ender-Verbrauch: „Am Ender drucken“ merkt den Start, startet den Helfer und öffnet „Druck eintragen“ vorausgefüllt (Gramm, Dresdner Spule, Projektname) */
+function prFilState(p, f) {   // { grams, started (Zeitpunkt, wenn seitdem nicht eingetragen), last (jüngster passender Druck-Eintrag) }
+  const started = ((p.filStarted || {})[f.path]) || 0;
+  const last = live('filLog').filter(l => l.kind === 'print' && (l.path ? l.path === f.path : l.file && l.file === f.name)).sort((a, b) => b.createdAt - a.createdAt)[0] || null;
+  return { grams: numIn(f.grams), started: started && !(last && last.createdAt >= started) ? started : 0, last };
+}
+const prEnderGcodes = p => prGcodes(p).filter(f => f.printer === 'ender' && (numIn(f.grams) > 0 || f.claude || (p.filStarted || {})[f.path]));
+async function drFilInfo(p, path, ask) {   // Angaben zum G-Code: live aus dem verbundenen Ordner, sonst vom letzten Einlesen
+  const f = (p.files || []).find(x => x.path === path) || { name: path.split('/').pop(), path };
+  let info = null;
+  try { const root = await drRoot(ask); if (root) info = await readSliceInfo(await drFileByPath(root, path)); } catch (e) { info = null; }
+  if (!info) info = { file: f.name, grams: numIn(f.grams), meters: null, type: (f.fil && f.fil.mat) || p.material || '', colour: '', time: '', filName: f.fil ? f.fil.name : '', filMat: f.fil ? f.fil.mat : '' };
+  if (info.grams == null && numIn(f.grams) != null) info.grams = numIn(f.grams);
+  info.printer = 'ender'; info.name = p.name;
+  return info;
+}
+async function drEnderStart(p, path) {
+  if (!drHelperOn()) { drHelperModal(() => drEnderStart(p, path)); return; }
+  p.filStarted = { ...(p.filStarted || {}), [path]: now() }; touch('prints', p);
+  drHelper('drucken', path); render();
+  const info = await drFilInfo(p, path, true);
+  filUseModal({ info, place: 'dresden', label: p.name, printId: p.id, path, after: render });
+}
+async function drFilUse(p, path) { filUseModal({ info: await drFilInfo(p, path, false), place: 'dresden', label: p.name, printId: p.id, path, after: render }); }
+function drFilBlock(p) {   // Projektseite: Verbrauch je Ender-G-Code und ob er eingetragen ist
+  const gcs = prEnderGcodes(p); if (!gcs.length) return '';
+  return `<div class="dr-fil">${gcs.map(f => {
+    const s = prFilState(p, f), g = s.grams, many = gcs.length > 1 ? ` <small>${esc(f.name)}</small>` : '';
+    const sp = s.last && byId('filaments', s.last.filamentId);
+    const lastTxt = s.last ? `Eingetragen: ${fmtG(s.last.grams)} von ${esc(sp ? sp.name : 'gelöschter Spule')}${sp && filPlace(sp) ? ` (${filPlaceName(filPlace(sp))})` : ''} am ${fmtDate(s.last.date)}` : '';
+    if (s.started) return `<div class="card pad dr-fil-open"><span class="ico">${ic('warn')}</span><div class="grow"><b>Gestartet am ${fmtDate(ymd(new Date(s.started)))} · ${g != null ? fmtG(g) : 'Gramm unbekannt'} · noch nicht eingetragen</b>${many}<small>${lastTxt || 'Trag den Verbrauch ein, sobald der Druck läuft.'}</small></div>
+      <div class="dr-fil-btns"><button class="btn primary small" data-a="dr-filuse" data-id="${p.id}" data-path="${esc(f.path)}">Eintragen</button><button class="btn small ghost" data-a="dr-filstart-clear" data-id="${p.id}" data-path="${esc(f.path)}">Nicht gedruckt</button></div></div>`;
+    return `<div class="card pad dr-fil-row"><span class="ico">${ic('spool')}</span><div class="grow"><b>Braucht beim Druck ${g != null ? fmtG(g) : '? g'}${f.fil && f.fil.mat ? ' ' + esc(f.fil.mat) : ''}</b>${many}<small>${lastTxt || (f.claude ? 'Von Claude geslict – nach dem Start eintragen' : 'Nach dem Start eintragen')}</small></div>
+      <button class="btn small" data-a="dr-filuse" data-id="${p.id}" data-path="${esc(f.path)}">Eintragen</button></div>`;
+  }).join('')}</div>`;
+}
+function filPendingPrints() {   // gestartete, nicht eingetragene Ender-Drucke
+  const out = [];
+  for (const p of live('prints')) for (const f of prEnderGcodes(p)) { const s = prFilState(p, f); if (s.started) out.push({ p, f, s }); }
+  return out.sort((a, b) => b.s.started - a.s.started);
+}
 async function drForClaude(p) {   // Auftrag zum Slicen für den Ender – Claude holt die Datei aus der Bibliothek und legt den G-Code daneben
   const f = drModelFile(p) || drMainFile(p), root = await drRootName() || '3D-Druck';
   const t = `Bitte für den Ender slicen: ${p.name}\nDatei: ${[root, ...(f ? f.path.split('/') : [])].join('\\')}${p.material ? `\nMaterial: ${p.material}` : ''}\nDen G-Code bitte daneben in den Ordner legen.`;
@@ -4758,8 +4822,9 @@ function vDr(id) {
     <div class="chips" style="margin:10px 0 4px"><button class="chip btnlike ${p.fav ? 'on' : ''}" data-a="dr-flag" data-id="${p.id}" data-f="fav">${ic('star')} Favorit</button><button class="chip btnlike ${p.again ? 'on' : ''}" data-a="dr-flag" data-id="${p.id}" data-f="again">${ic('refresh')} Nochmal drucken</button></div>`;
   if (p.missing) h += `<p class="hint lowtxt">Beim letzten Einlesen nicht mehr im Ordner gefunden.</p>`;
   const onPC = drWinPC() && (p.files || []).length && !p.missing, model = drModelFile(p), main = drMainFile(p), ender = prGcodes(p).filter(f => f.printer !== 'ad3x');
-  if (onPC) h += `<div class="fil-acts dr-pc" style="margin-top:12px"><button class="btn" data-a="dr-pc" data-v="ordner" data-path="${esc(main.path)}">${ic('folder')} Ordner öffnen</button>${model ? `<button class="btn" data-a="dr-pc" data-v="slicer" data-path="${esc(model.path)}">${ic('cube')} Im Slicer öffnen</button>` : ''}${ender.length === 1 ? `<button class="btn primary" data-a="dr-pc" data-v="drucken" data-path="${esc(ender[0].path)}">${ic('layers')} Am Ender drucken</button>` : ''}</div>`;
+  if (onPC) h += `<div class="fil-acts dr-pc" style="margin-top:12px"><button class="btn" data-a="dr-pc" data-v="ordner" data-path="${esc(main.path)}">${ic('folder')} Ordner öffnen</button>${model ? `<button class="btn" data-a="dr-pc" data-v="slicer" data-path="${esc(model.path)}">${ic('cube')} Im Slicer öffnen</button>` : ''}${ender.length === 1 ? `<button class="btn primary" data-a="dr-pc" data-v="drucken" data-id="${p.id}" data-path="${esc(ender[0].path)}">${ic('layers')} Am Ender drucken</button>` : ''}</div>`;
   const info = [['Kategorie', drCatLabel(p.cat)], p.folder ? ['Ordner', p.folder] : null, p.time ? ['Druckzeit', p.time] : null, p.material ? ['Material', p.material] : null, p.weight ? ['Filament', fmtG(p.weight)] : null, p.designer ? ['Designer', p.designer] : null, prEnder(p) ? ['Ender', 'G-Code liegt bereit'] : null].filter(Boolean);
+  h += drFilBlock(p);
   h += `<dl class="card pad fil-info" style="margin-top:10px">${info.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
   if (p.source) h += `<div class="fil-acts" style="margin-top:10px"><a class="btn" href="${esc(filShopUrl(p.source))}" target="_blank" rel="noopener">${ic('open')} Quelle öffnen</a></div>`;
   h += `<section style="margin-top:18px"><div class="sec-h"><h2>Dateien</h2><button class="btn small" data-a="dr-addfile" data-id="${p.id}">${ic('plus')} Datei</button></div>${files.length ? `<div class="card">${files.map(f => drFileRow(p, f)).join('')}</div>` : '<p class="hint">Keine Datei – füge eine hinzu oder lies den Ordner ein.</p>'}</section>`;
@@ -4830,14 +4895,16 @@ Object.assign(ACT, {
     const st = prStored(p, path), inDir = (p.files || []).some(f => f.path === path), f = (p.files || []).find(x => x.path === path), pc = inDir && drWinPC() && !p.missing;
     const gc = f && DR_GCODE.test(f.name) && f.printer !== 'ad3x', model = f && DR_EXT.test(f.name) && !DR_GCODE.test(f.name);
     menuModal([
-      pc && gc ? { label: 'Am Ender drucken', icon: 'layers', fn: () => drHelper('drucken', path) } : null,
+      pc && gc ? { label: 'Am Ender drucken', icon: 'layers', fn: () => drEnderStart(p, path) } : null,
       pc && model ? { label: 'Im Slicer öffnen', icon: 'cube', fn: () => drHelper('slicer', path) } : null,
       pc ? { label: 'Im Ordner zeigen', icon: 'folder', fn: () => drHelper('ordner', path) } : null,
       { label: st ? 'Aus LifeVault entfernen' : 'In LifeVault speichern', icon: st ? 'trash' : 'download', fn: () => { if (st && !inDir) deleteAtt(st); else drToggleStore(p, path); } },
       inDir ? { label: 'Pfad kopieren', icon: 'copy', fn: async () => toast(await copyText(path) ? 'Pfad kopiert' : path) } : null
     ].filter(Boolean));
   },
-  'dr-pc': el => drHelper(el.dataset.v, el.dataset.path),
+  'dr-pc': el => { const p = el.dataset.v === 'drucken' && byId('prints', el.dataset.id); if (p) drEnderStart(p, el.dataset.path); else drHelper(el.dataset.v, el.dataset.path); },
+  'dr-filuse': el => { const p = byId('prints', el.dataset.id); if (p) drFilUse(p, el.dataset.path); },
+  'dr-filstart-clear': el => { const p = byId('prints', el.dataset.id); if (!p || !p.filStarted) return; const s = { ...p.filStarted }; delete s[el.dataset.path]; p.filStarted = s; touch('prints', p); render(); toast('Hinweis entfernt'); },
   'dr-helper': () => drHelperModal(),
   'dr-addfile': el => { const p = byId('prints', el.dataset.id); if (!p) return; pickFile(async f => { const pm = progressModal('Datei wird gespeichert'); const ok = await drStoreFile(p, f.name, f); if (ok && !prThumb(p)) await prApplyInfo(p, f); pm.close(); render(); }); },
   'dr-photo-add': el => {
