@@ -4746,6 +4746,7 @@ async function drEnderStart(p, path) {
   p.filStarted = { ...(p.filStarted || {}), [path]: now() }; touch('prints', p);
   drHelper('drucken', path); render();
   const info = await drFilInfo(p, path, true);
+  if (!filsActive().length) { if (info.grams != null) toast(`Der Druck braucht ${fmtG(info.grams)} – lege unter Filament deine Spulen an, dann trägt LifeVault ihn ein`); return; }   // ohne Spulen kein „Neue Spule“-Dialog
   filUseModal({ info, place: 'dresden', label: p.name, printId: p.id, path, after: render });
 }
 async function drFilUse(p, path) { filUseModal({ info: await drFilInfo(p, path, false), place: 'dresden', label: p.name, printId: p.id, path, after: render }); }
