@@ -534,7 +534,7 @@ button.stat:hover{border-color:var(--accent);border-top-color:var(--tone,var(--a
 .dr-fil{margin-top:12px;display:grid;gap:8px}
 .dr-fil .card,.fil-pending .fp-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .dr-fil .ico,.fil-pending .ico{flex:none;color:var(--muted)}.dr-fil .grow,.fil-pending .grow{min-width:0;flex:1 1 200px}
-.dr-fil small,.fil-pending small{display:block;color:var(--muted);margin-top:2px}.dr-fil b small{display:block;font-weight:400;color:var(--muted);overflow-wrap:anywhere}
+.dr-fil small,.fil-pending small{display:block;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.dr-fil b small{display:block;font-weight:400;color:var(--muted);overflow-wrap:anywhere}
 .dr-fil-open,.fil-pending{border-left:3px solid var(--danger)}.dr-fil-open .ico,.fil-pending .ico{color:var(--danger)}
 .dr-fil-btns{display:flex;gap:8px;flex-wrap:wrap}
 .fil-pending{margin:0 0 12px;display:grid;gap:10px}.fil-pending b{overflow-wrap:anywhere}
@@ -3994,6 +3994,8 @@ function filRenew(f) {
   });
 }
 function filDelete(f) {
+  const o = f.todoId && byId('todos', f.todoId), heir = filGroup(f).filter(x => x.id !== f.id).sort((a, b) => filRest(a) - filRest(b))[0];
+  if (o && !o.done && heir) { heir.todoId = o.id; touch('filaments', heir); }   // offene Nachkauf-Aufgabe geht auf die übrige Spule über (sonst käme eine zweite)
   del('filaments', f); filCheckGroup(f);
   if (filRoute()) go('/filament'); else render();
   toast(`„${f.name}“ gelöscht`, '', { label: 'Rückgängig', fn: () => restoreTrash('filaments', f).then(() => render()) });
