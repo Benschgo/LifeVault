@@ -3620,24 +3620,41 @@ async function readSliceFile(file) {
   }
   return out;
 }
-function filGuess(info) {   // passende Spule vorschlagen: gleiches Material, dann ähnlichste Farbe, sonst die zuletzt benutzte
-  const act = filsActive(); if (!act.length) return null;
-  const last = byId('filaments', localStorage.getItem('sv_fil_last') || '');
+function filGuess(info, place) {   // passende Spule: am Ort des Druckers (sonst am gewählten Ort) – Sorte laut Kopfzeile, sonst Material, dann Farbe bzw. zuletzt benutzt; reicht deren Rest nicht, eine gleiche Sorte am Ort mit genug
+  const all = filsActive(); if (!all.length) return null;
+  const pl = (info && placeOfPrinter(info.printer)) || place || '';
+  const act = pl && all.some(f => filPlace(f) === pl) ? all.filter(f => filPlace(f) === pl) : all;
   let cand = act;
+  if (info && info.filName) { const k = filSortKey({ name: info.filName, material: info.filMat || info.type || '' }); const s = act.filter(f => filSortKey(f) === k); if (s.length) cand = s; }
   const ty = ((info && info.type) || '').toUpperCase();
-  if (ty) {
+  if (cand === act && ty) {
     const fam = s => (s || '').toUpperCase().replace(/[^A-Z]/g, '').replace(/^SILK.*/, 'PLA').slice(0, 3);
     const same = act.filter(f => (f.material || '').toUpperCase() === ty);
     const fsame = act.filter(f => fam(f.material) === fam(ty));
     if (same.length) cand = same; else if (fsame.length) cand = fsame;
   }
-  if (info && /^#[0-9a-f]{6}$/i.test(info.colour || '')) {
-    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-    const dist = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
-    return cand.slice().sort((a, b) => dist(filColor(a), info.colour) - dist(filColor(b), info.colour))[0];
+  let pick;
+  if (cand === act || !(info && info.filName)) {
+    if (info && /^#[0-9a-f]{6}$/i.test(info.colour || '')) {
+      const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+      const dist = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+      pick = cand.slice().sort((a, b) => dist(filColor(a), info.colour) - dist(filColor(b), info.colour))[0];
+    }
   }
-  if (last && !last.archived && cand.includes(last)) return last;
-  return cand[0];
+  if (!pick) {   // zuletzt benutzt (jüngster Druck-Eintrag), sonst die auf diesem Gerät zuletzt gewählte
+    const used = id => { const l = filLogs(id).find(x => x.kind === 'print'); return l ? l.createdAt : 0; };
+    const lu = cand.map(f => [f, used(f.id)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+    let last = null; try { last = byId('filaments', localStorage.getItem('sv_fil_last') || ''); } catch (e) { /* egal */ }
+    pick = lu.length ? lu[0][0] : last && cand.includes(last) ? last : cand[0];
+  }
+  const need = info && info.grams > 0 ? info.grams : 0;
+  if (pick && need && filRest(pick) < need) { const alt = filGroup(pick).filter(f => filRest(f) >= need).sort((a, b) => filRest(a) - filRest(b))[0]; if (alt) pick = alt; }
+  return pick;
+}
+async function readSliceInfo(file) {   // G-Code/3MF lesen + für welchen Drucker (→ Ort)
+  const info = await readSliceFile(file);
+  try { if (!/\.3mf$/i.test(file.name || '')) info.printer = await drPrinterOf(file); } catch (e) { /* egal */ }
+  return info;
 }
 function pickFile(cb) {
   const i = document.createElement('input'); i.type = 'file';
@@ -3647,7 +3664,7 @@ function pickFile(cb) {
 async function filFromFile(file, after) {
   if (!isGcodeName(file.name)) { toast('Das ist keine G-Code-Datei (.gcode oder .3mf)', 'err'); return; }
   let info = null;
-  try { info = await readSliceFile(file); } catch (e) { toast('Die Datei konnte nicht gelesen werden', 'err'); }
+  try { info = await readSliceInfo(file); } catch (e) { toast('Die Datei konnte nicht gelesen werden', 'err'); }
   filUseModal({ info, after });
 }
 
@@ -3772,9 +3789,12 @@ function filUseModal(preset = {}) {
   const act = filsActive();
   if (!act.length) { toast('Lege zuerst eine Spule an'); filModal(); return; }
   let info = preset.info || null;
-  const sel = (preset.filId && byId('filaments', preset.filId)) || filGuess(info) || act[0];
+  const place = preset.place || UI.filPlace || '';
+  const sel = (preset.filId && byId('filaments', preset.filId)) || filGuess(info, place) || act[0];
+  const opts = list => list.map(f => `<option value="${f.id}" ${f === sel ? 'selected' : ''}>${esc(f.name)}${f.brand ? ' · ' + esc(f.brand) : ''} – noch ${esc(fmtG(filRest(f)))}</option>`).join('');
+  const groups = [...FIL_PLACES.map(x => x.id), ''].map(id => ({ id, list: act.filter(f => filPlace(f) === id) })).filter(g => g.list.length);
   return askModal(`<h3>Druck eintragen</h3><form>
-    <label class="lbl">Spule</label><select class="inp" name="fil">${act.map(f => `<option value="${f.id}" ${f === sel ? 'selected' : ''}>${esc(f.name)} – noch ${esc(fmtG(filRest(f)))}</option>`).join('')}</select>
+    <label class="lbl">Spule</label><select class="inp" name="fil">${groups.length > 1 || (groups[0] && groups[0].id) ? groups.map(g => `<optgroup label="${filPlaceName(g.id)}">${opts(g.list)}</optgroup>`).join('') : opts(act)}</select>
     <div class="two"><div><label class="lbl">Verbraucht (g)</label><input class="inp" name="g" inputmode="decimal" autocomplete="off" placeholder="z. B. 12,5"></div>
       <div><label class="lbl">Datum</label><input type="date" class="inp" name="date" value="${esc(preset.date || today())}"></div></div>
     <label class="lbl">Was hast du gedruckt?</label><input class="inp" name="label" autocomplete="off" placeholder="z. B. Halter für die Wand" value="${esc(preset.label || '')}">
@@ -3797,7 +3817,7 @@ function filUseModal(preset = {}) {
     };
     const upd = () => {
       const f = cur(), g = numIn(F.g.value); if (!f) { after.textContent = ''; return; }
-      const r = filRest(f) - (g || 0), warn = g > 0 && r <= filLowAt(f) && !filStock(f);   // mit Rolle auf Lager nie „fast leer“
+      const r = filRest(f) - (g || 0), warn = g > 0 && r <= filLowAt(f) && !filBackup(f);   // mit Ersatz am selben Ort nie „fast leer“
       after.innerHTML = g > 0 ? `Danach noch <b>${fmtG(Math.max(0, r))}</b> auf der Spule${r < 0 ? ' (mehr, als drauf war)' : warn ? ' – fast leer' : ''}` : `Auf der Spule: <b>${fmtG(filRest(f))}</b>`;
       after.classList.toggle('warn', warn);
       $('[data-need]', m).hidden = !f.unweighed;
@@ -3812,8 +3832,8 @@ function filUseModal(preset = {}) {
     $('[data-gc]', m).onclick = () => pickFile(async file => {
       if (!isGcodeName(file.name)) { inf.textContent = 'Bitte eine .gcode- oder .3mf-Datei wählen'; return; }
       inf.textContent = 'Lese Datei …';
-      try { info = await readSliceFile(file); } catch (e) { info = null; inf.textContent = 'Die Datei konnte nicht gelesen werden'; return; }
-      const g = filGuess(info); if (g && !preset.filId) F.fil.value = g.id;
+      try { info = await readSliceInfo(file); } catch (e) { info = null; inf.textContent = 'Die Datei konnte nicht gelesen werden'; return; }
+      const g = filGuess(info, place); if (g && !preset.filId) F.fil.value = g.id;
       apply(); upd();
     });
     apply(); if (preset.g) F.g.value = preset.g; upd();
