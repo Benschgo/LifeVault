@@ -530,6 +530,7 @@ button.stat:hover{border-color:var(--accent);border-top-color:var(--tone,var(--a
 .fil-psec[data-p=""] .fil-ph{border-left-color:var(--accent)}
 .sp-place{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.sp-place .chip{font-size:.8rem}
 .fil-pick button small{opacity:.7;font-size:.8em}
+.fil-alt{display:flex;align-items:center;gap:12px;margin:0 0 12px;flex-wrap:wrap}.fil-alt .ico{color:var(--muted);flex:none}.fil-alt .grow{min-width:0;flex:1 1 180px}.fil-alt small{display:block;color:var(--muted);margin-top:2px}
 .sp-tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
 .sp-stock{display:inline-flex;align-items:center;gap:4px;padding:1px 7px 1px 5px;border-radius:var(--radius-s);border:1px solid var(--line);border-left:3px solid var(--line-strong);font-family:var(--font-d);font-size:.78rem;color:var(--text);width:max-content;max-width:100%}
 .sp-stock svg{width:13px;height:13px}
@@ -3453,7 +3454,15 @@ const filRest = f => Math.max(0, filNum(f.rest, 0));
 const filLowAt = f => { const n = filNum(f.low, FIL_LOW); return !f.lowV && n === 150 ? FIL_LOW : n; };
 const filPct = f => filTotal(f) > 0 ? Math.max(0, Math.min(1, filRest(f) / filTotal(f))) : 0;
 const filStock = f => Math.max(0, Math.floor(numIn(f.stock) || 0));   // volle Rollen auf Lager (optional, alte Spulen: 0)
-const filIsLow = f => !f.archived && filRest(f) <= filLowAt(f) && !filStock(f);   // mit Rolle auf Lager nie „fast leer“
+// Sorte = Name + Material (Marke egal); Gruppe = gleiche Sorte am gleichen Ort. Ersatz = Rolle auf Lager oder eine andere Spule der Gruppe über ihrem „Warnen ab“
+const filSortKey = f => [f.name, f.material].map(s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ')).join('|');
+const filGroup = f => filsLive().filter(x => !x.archived && filSortKey(x) === filSortKey(f) && filPlace(x) === filPlace(f));
+function filBackup(f) {
+  const g = filGroup(f), stock = g.reduce((n, x) => n + filStock(x), 0) || (f.archived ? 0 : filStock(f));
+  const spool = g.find(x => x.id !== f.id && filRest(x) > filLowAt(x)) || null;
+  return stock || spool ? { stock, spool } : null;
+}
+const filIsLow = f => !f.archived && filRest(f) <= filLowAt(f) && !filBackup(f);   // mit Ersatz am selben Ort nie „fast leer“
 const filColor = f => /^#[0-9a-f]{6}$/i.test(f.color || '') ? f.color : '#888888';
 const filsLive = () => live('filaments');
 const filsActive = () => filsLive().filter(f => !f.archived).sort((a, b) => (filIsLow(b) - filIsLow(a)) || cmp(a.name, b.name));
@@ -3482,10 +3491,11 @@ function spoolSVG(f, size = 58, big = false) {
   </svg>`;
 }
 function filCard(f, askPlace) {
-  const low = filIsLow(f);
+  const low = filIsLow(f), bk = !f.archived && filRest(f) <= filLowAt(f) ? filBackup(f) : null;
+  const alt = bk && bk.spool ? `Ersatz: ${esc(bk.spool.brand || 'weitere Spule')}` : bk && bk.stock && !filStock(f) ? 'Ersatz: Rolle auf Lager' : '';
   return `<div class="card spool${low ? ' low' : ''}${f.archived ? ' arch' : ''}" style="--fc:${filColor(f)}" data-a="nav" data-to="/fil/${f.id}">
     ${spoolSVG(f)}
-    <div class="sp-t"><b>${esc(f.name)}</b><small>${esc([f.material, f.brand].filter(Boolean).join(' · ') || ' ')}</small>${(f.unweighed && !f.archived) || filStock(f) ? `<span class="sp-tags">${f.unweighed && !f.archived ? `<span class="sp-need">${ic('scale')} Noch wiegen</span>` : ''}${filStock(f) ? `<span class="sp-stock">${ic('layers')} +${filStock(f)} auf Lager</span>` : ''}</span>` : ''}
+    <div class="sp-t"><b>${esc(f.name)}</b><small>${esc([f.material, f.brand].filter(Boolean).join(' · ') || ' ')}</small>${(f.unweighed && !f.archived) || filStock(f) || alt ? `<span class="sp-tags">${f.unweighed && !f.archived ? `<span class="sp-need">${ic('scale')} Noch wiegen</span>` : ''}${filStock(f) ? `<span class="sp-stock">${ic('layers')} +${filStock(f)} auf Lager</span>` : ''}${alt ? `<span class="sp-stock sp-alt">${ic('refresh')} ${alt}</span>` : ''}</span>` : ''}
       <div class="sp-g"><span class="${low ? 'lowtxt' : ''}">${fmtG(filRest(f))}</span><small> von ${fmtG(filTotal(f))}</small></div>
       <div class="bar"><i style="width:${(filPct(f) * 100).toFixed(1)}%"></i></div>
       ${askPlace && !f.archived ? `<div class="sp-place">${FIL_PLACES.map(x => `<button type="button" class="chip btnlike" data-a="fil-place" data-id="${f.id}" data-p="${x.id}">${x.name}</button>`).join('')}</div>` : ''}</div>
@@ -3494,10 +3504,22 @@ function filCard(f, askPlace) {
 }
 
 /* ---------- Bestand ändern (immer mit Verlaufseintrag) ---------- */
-function filCheckLow(f) {   // fast leer → einmal eine Aufgabe „Nachkaufen“ anlegen (solange die alte offen ist, keine zweite)
-  if (!filIsLow(f)) return null;
-  const o = f.todoId && byId('todos', f.todoId); if (o && !o.done) return null;
-  const note = [[f.brand, f.material].filter(Boolean).join(' · '), f.price ? 'Preis: ' + f.price : '', f.shop ? filShopUrl(f.shop) : ''].filter(Boolean).join('\n');
+function filCheckGroup(f, prev) {   // Gruppe (Sorte + Ort) prüfen: fast leer ohne offene Aufgabe → eine anlegen; Ersatz da → offene abhaken. prev = { name, material, place } vor einer Änderung
+  const res = { t: null, done: null };
+  const chk = (key, place) => {
+    const all = filsLive().filter(x => filSortKey(x) === key && filPlace(x) === place), act = all.filter(x => !x.archived);
+    const open = [...new Set(all.map(x => x.todoId).filter(Boolean))].map(id => byId('todos', id)).filter(o => o && !o.deleted && !o.done);
+    const low = act.filter(filIsLow);
+    if (low.length) { if (!open.length) res.t = filMakeBuy(low.sort((a, b) => filRest(a) - filRest(b))[0]) || res.t; }
+    else if (act.length) for (const o of open) { o.done = true; o.doneAt = now(); touch('todos', o); res.done = res.done || o; }
+  };
+  chk(filSortKey(f), filPlace(f));
+  if (prev && (filSortKey(prev) !== filSortKey(f) || filPlace(prev) !== filPlace(f))) chk(filSortKey(prev), filPlace(prev));
+  return res;
+}
+function filMakeBuy(f) {   // Aufgabe „Filament nachkaufen“ an der Spule
+  const pl = filPlace(f);
+  const note = [[f.brand, f.material].filter(Boolean).join(' · '), pl ? 'Ort: ' + filPlaceName(pl) : '', f.price ? 'Preis: ' + f.price : '', f.shop ? filShopUrl(f.shop) : ''].filter(Boolean).join('\n');
   const t = add('todos', { title: `Filament nachkaufen: ${f.name}`, due: '', prio: 1, done: false, note, subs: [], fieldId: null, docId: null, space: 'alltag' });
   f.todoId = t.id; touch('filaments', f);
   return t;
@@ -3505,17 +3527,14 @@ function filCheckLow(f) {   // fast leer → einmal eine Aufgabe „Nachkaufen�
 function filSetStock(f, n) {   // Lager 0 → mehr: offene Nachkauf-Aufgabe abhaken; mehr → 0: ggf. jetzt Nachkauf-Aufgabe
   const before = filStock(f), v = Math.max(0, Math.min(99, Math.floor(numIn(n) || 0)));
   f.stock = v; touch('filaments', f);
-  return { t: before && !v ? filCheckLow(f) : null, done: !before && v ? filTickBuy(f) : null };
-}
-function filTickBuy(f) {   // offene Nachkauf-Aufgabe abhaken (Rolle ist jetzt da)
-  const o = f.todoId && byId('todos', f.todoId); if (!o || o.done) return null;
-  o.done = true; o.doneAt = now(); touch('todos', o); return o;
+  return before === v ? { t: null, done: null } : filCheckGroup(f);
 }
 function filChange(f, rest, log) {
   const before = filRest(f);
   f.rest = Math.max(0, Math.round(rest * 10) / 10); touch('filaments', f);
   const l = add('filLog', { filamentId: f.id, date: today(), before, after: f.rest, label: '', ...log });
-  return { l, t: filCheckLow(f) };
+  const g = filCheckGroup(f);
+  return { l, t: g.t, done: g.done };
 }
 function filUndo(l) {   // nur der jüngste Eintrag einer Spule, sonst stimmt der Bestand nicht mehr
   if (!l || l.deleted) return false;
@@ -3721,12 +3740,13 @@ function filModal(id) {
       const props = { ...(pl && pl.place ? { place: pl.place } : {}), name, material: F.mat.value, brand: F.brand.value.trim(), color, total: t, low: numIn(F.low.value) ?? FIL_LOW, lowV: 2, price: F.price.value.trim(), dia: F.dia.value, shop: F.shop.value.trim(), note: F.note.value.trim() };
       if (f) {
         const restIn = numIn(F.rest.value), nr = restIn == null ? filRest(f) : Math.max(0, restIn);
-        const sb = filStock(f);
+        const sb = filStock(f), prev = { name: f.name, material: f.material, place: f.place };
         Object.assign(f, props, { spool: numIn(F.spool.value) });
         if (ns !== sb) f.stock = ns;
-        // Nachkauf-Aufgabe nach dem Endstand (Lager und Rest zusammen), nicht nach einem Zwischenstand
-        const lt = nr !== filRest(f) ? filChange(f, nr, { kind: 'fix', grams: nr, label: 'Von Hand geändert' }).t : (touch('filaments', f), filCheckLow(f));
-        const ld = !sb && ns ? filTickBuy(f) : null;
+        // Nachkauf-Aufgabe nach dem Endstand (Lager, Rest, Ort, Sorte zusammen), nicht nach einem Zwischenstand; alte Gruppe mitprüfen
+        const c1 = nr !== filRest(f) ? filChange(f, nr, { kind: 'fix', grams: nr, label: 'Von Hand geändert' }) : (touch('filaments', f), null);
+        const c2 = filCheckGroup(f, prev);
+        const lt = (c1 && c1.t) || c2.t, ld = (c1 && c1.done) || c2.done;
         if (lt || ld) toast(`${f.name}: Nachkauf-Aufgabe ${lt ? 'angelegt' : 'abgehakt'}`);
         done(true); render(); return;
       }
@@ -3742,7 +3762,7 @@ function filModal(id) {
       }
       const n = add('filaments', { ...props, spool, rest: Math.round(rest * 10) / 10, archived: false, todoId: '', ...(ns ? { stock: ns } : {}), ...(st === 'new' && !weighed ? { unweighed: true } : {}) });
       add('filLog', { filamentId: n.id, date: today(), kind: 'new', before: 0, after: n.rest, grams: n.rest, label: weighed ? 'Spule angelegt (gewogen)' : 'Spule angelegt' });
-      filCheckLow(n);
+      filCheckGroup(n);
       done(true); go('/fil/' + n.id);
     };
     setTimeout(() => F.name.focus(), 30);
@@ -3935,13 +3955,14 @@ function filRenew(f) {
       if (t && !t.done) { t.done = true; t.doneAt = now(); touch('todos', t); }
       f.todoId = ''; touch('filaments', f);
       add('filLog', { filamentId: f.id, date: today(), kind: 'new', before, after: f.rest, grams: f.rest, label: w != null ? 'Neue Rolle (gewogen)' : 'Neue Rolle', prev });
+      filCheckGroup(f);   // Ersatz für die anderen Spulen der Sorte am Ort
       done(true); render(); toast(`${f.name}: neue Rolle mit ${fmtG(f.rest)}${prev.stock ? ` · noch ${filStock(f)} auf Lager` : ''}${t && t.done ? ' · Nachkauf-Aufgabe abgehakt' : ''}`);
     };
     setTimeout(() => F.w.focus(), 30);
   });
 }
 function filDelete(f) {
-  del('filaments', f);
+  del('filaments', f); filCheckGroup(f);
   if (filRoute()) go('/filament'); else render();
   toast(`„${f.name}“ gelöscht`, '', { label: 'Rückgängig', fn: () => restoreTrash('filaments', f).then(() => render()) });
 }
@@ -3967,7 +3988,7 @@ function vFilament() {
   const secs = groups.map(g => ({ g, list: shown.filter(f => filPlace(f) === g.id) })).filter(s => s.list.length);
   h += secs.length ? secs.map(({ g, list }) => `<div class="fil-psec" data-p="${g.id}"><h3 class="fil-ph">${g.name}${g.dev ? ` <small>${g.dev}</small>` : '<small>Tippe den Ort an, an dem die Spule liegt</small>'}</h3><div class="spools">${list.map(f => filCard(f, !g.id)).join('')}</div></div>`).join('')
     : `<p class="hint">Keine Spule ${UI.filMat ? 'mit diesem Material' : view ? 'in ' + filPlaceName(view) : 'aktiv'}.</p>`;
-  if (arch.length) h += `<details class="more fil-arch"><summary>${ic('layers')} Ausgeblendet (${arch.length})</summary><div class="spools">${arch.map(filCard).join('')}</div></details>`;
+  if (arch.length) h += `<details class="more fil-arch"><summary>${ic('layers')} Ausgeblendet (${arch.length})</summary><div class="spools">${arch.map(f => filCard(f)).join('')}</div></details>`;
   h += '</section>';
   return { title: 'Werkstatt', body: wsTabs('filament') + h };
 }
@@ -3987,6 +4008,8 @@ function vFil(id) {
   let h = `<div class="card fil-hero${low ? ' low' : ''}" style="--fc:${filColor(f)}">${spoolSVG(f, 108, true)}
     <div class="fh-t"><b class="fh-g">${fmtG(filRest(f))}</b><small>von ${fmtG(filTotal(f))}${low ? ' · fast leer' : ''}</small>
       <div class="chips" style="margin-top:8px">${f.material ? `<span class="tag">${esc(f.material)}</span>` : ''}${f.brand ? `<span class="tag">${esc(f.brand)}</span>` : ''}${f.archived ? '<span class="tag">ausgeblendet</span>' : ''}</div></div></div>`;
+  const bk = !f.archived && filRest(f) <= filLowAt(f) ? filBackup(f) : null;
+  if (bk && bk.spool) h += `<div class="card pad fil-alt"><span class="ico">${ic('refresh')}</span><div class="grow"><b>Ersatz am selben Ort</b><small>Von dieser Sorte ist in ${filPlace(f) ? filPlaceName(filPlace(f)) : 'der Gruppe ohne Ort'} noch genug da – kein Nachkaufen nötig.</small></div><button class="btn small" data-a="nav" data-to="/fil/${bk.spool.id}">${esc(bk.spool.brand || bk.spool.name)} · ${fmtG(filRest(bk.spool))}</button></div>`;
   if (f.unweighed && !f.archived) h += `<div class="card pad fil-needcard"><span class="ico">${ic('scale')}</span><div class="grow"><b>Noch nicht gewogen</b><small>Leg die neue Rolle vor dem ersten Druck einmal auf die Waage – dann kennt LifeVault das Gewicht der leeren Spule.</small></div><button class="btn primary small" data-a="fil-weigh" data-id="${f.id}">Jetzt wiegen</button></div>`;
   h += `<div class="fil-acts"><button class="btn primary" data-a="fil-use" data-id="${f.id}">${ic('minus')} Druck</button><button class="btn" data-a="fil-weigh" data-id="${f.id}">${ic('scale')} Wiegen</button><button class="btn" data-a="fil-renew" data-id="${f.id}">${ic('refresh')} Neue Rolle</button>${f.shop ? `<a class="btn" href="${esc(filShopUrl(f.shop))}" target="_blank" rel="noopener">${ic('open')} Nachkaufen</a>` : ''}</div>`;
   const sn = filStock(f);
@@ -4011,7 +4034,7 @@ Object.assign(ACT, {
   'fil-undo': el => { const l = byId('filLog', el.dataset.id); if (l && filUndo(l)) { render(); toast('Eintrag zurückgenommen'); } },
   'fil-mat': el => { UI.filMat = el.dataset.v; render(); },
   'fil-place-view': el => { UI.filPlace = el.dataset.v || ''; try { localStorage.setItem('sv_fil_place', UI.filPlace); } catch (e) { /* egal */ } render(); },
-  'fil-place': el => { const f = byId('filaments', el.dataset.id); if (!f) return; f.place = el.dataset.p; touch('filaments', f); render(); toast(`${f.name}: ${filPlaceName(f.place)}`); },
+  'fil-place': el => { const f = byId('filaments', el.dataset.id); if (!f) return; const prev = { name: f.name, material: f.material, place: f.place }; f.place = el.dataset.p; touch('filaments', f); filCheckGroup(f, prev); render(); toast(`${f.name}: ${filPlaceName(f.place)}`); },
   'fil-spools': el => filSpoolsModal(el.dataset.b),
   'fil-stock': el => {
     const f = byId('filaments', el.dataset.id); if (!f) return;
@@ -4024,7 +4047,7 @@ Object.assign(ACT, {
     menuModal([
       { label: 'Bearbeiten', icon: 'edit', fn: () => filModal(f.id) },
       { label: 'Neue Rolle angefangen', icon: 'refresh', fn: () => filRenew(f) },
-      { label: f.archived ? 'Wieder einblenden' : 'Ausblenden (aufgebraucht)', icon: 'layers', fn: () => { f.archived = !f.archived; touch('filaments', f); render(); } },
+      { label: f.archived ? 'Wieder einblenden' : 'Ausblenden (aufgebraucht)', icon: 'layers', fn: () => { f.archived = !f.archived; touch('filaments', f); filCheckGroup(f); render(); } },
       { label: 'Löschen', icon: 'trash', danger: true, fn: async () => { if (await confirmModal({ title: 'Spule löschen?', text: `„${f.name}“ und ihr Verlauf kommen in den Papierkorb.` })) filDelete(f); } }
     ]);
   },
